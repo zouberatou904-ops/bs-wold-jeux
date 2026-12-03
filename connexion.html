@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Connexion</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(120% 50% at 50% -10%,#2a1a6e 0%,var(--bg) 60%);color:var(--text);min-height:100vh;font-size:14px}
+  .wrap{max-width:420px;margin:0 auto;padding:36px 18px 40px}
+  .logo{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:26px}
+  .mark{width:58px;height:58px;border-radius:15px;background:linear-gradient(135deg,var(--orange),#ff5e1f);display:grid;place-items:center;font-weight:900;color:#1a0b00;font-size:22px;box-shadow:0 14px 30px -10px rgba(255,138,31,.7)}
+  .logo b{font-size:19px;letter-spacing:.8px}
+  .logo small{color:var(--orange2);letter-spacing:2px;font-size:11px;font-weight:700;margin-top:-6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--panel2);border-radius:10px;padding:4px;margin-bottom:18px}
+  .tabs button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:13.5px;padding:10px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .tabs button.on{background:var(--orange);color:#1a0b00}
+  label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:14px 0 6px}
+  input{width:100%;background:var(--bg);border:1px solid var(--line);color:#fff;border-radius:10px;padding:13px 12px;font-size:16px;font-family:inherit}
+  input:focus{outline:2px solid var(--orange);outline-offset:0;border-color:transparent}
+  input.code{letter-spacing:8px;text-align:center;font-weight:800;font-size:20px}
+  .btn{width:100%;border:0;border-radius:10px;padding:14px;margin-top:20px;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;font-family:inherit}
+  .btn:disabled{opacity:.6}
+  .btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line);margin-top:10px}
+  .msg{margin-top:14px;font-size:13px;line-height:1.5;border-radius:9px;padding:10px 12px;display:none}
+  .msg.err{display:block;background:rgba(239,68,68,.12);color:#ff9a9a;border:1px solid rgba(239,68,68,.35)}
+  .hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .ok{text-align:center}
+  .ok .tick{width:54px;height:54px;border-radius:50%;background:rgba(34,197,94,.15);color:var(--green);display:grid;place-items:center;font-size:28px;margin:4px auto 12px}
+  .ok h2{font-size:18px;margin-bottom:6px}
+  .ok p{color:var(--muted);font-size:13px;line-height:1.5}
+  .bigcode{font-size:38px;font-weight:900;letter-spacing:10px;margin:16px 0 4px;color:var(--orange2);font-variant-numeric:tabular-nums}
+  .warn{margin-top:14px;font-size:12.5px;line-height:1.5;background:rgba(255,138,31,.1);border:1px solid rgba(255,138,31,.35);color:#ffd2a1;border-radius:9px;padding:10px 12px;text-align:left}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:20px;line-height:1.6}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><div class="mark">BW</div><b>BS WOLD</b><small>JEUX</small></div>
+
+  <div class="card" id="forms">
+    <div class="tabs">
+      <button id="tIns" class="on">Inscription</button>
+      <button id="tCon">Connexion</button>
+    </div>
+
+    <!-- Inscription -->
+    <form id="fIns" autocomplete="off">
+      <label for="iPseudo">Pseudo (facultatif)</label>
+      <input id="iPseudo" type="text" maxlength="20" placeholder="Ex : BossDuQuartier">
+      <label for="iMail">Email</label>
+      <input id="iMail" type="email" inputmode="email" placeholder="ton@email.com" required>
+      <button class="btn" id="bIns" type="submit">Créer mon compte</button>
+      <div class="hint">Un code à 6 chiffres te sera donné. Il remplace le mot de passe.</div>
+      <div class="msg" id="mIns"></div>
+    </form>
+
+    <!-- Connexion -->
+    <form id="fCon" class="hide" autocomplete="off">
+      <label for="cMail">Email</label>
+      <input id="cMail" type="email" inputmode="email" placeholder="ton@email.com" required>
+      <label for="cCode">Code à 6 chiffres</label>
+      <input id="cCode" class="code" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required>
+      <button class="btn" id="bCon" type="submit">Se connecter</button>
+      <div class="msg" id="mCon"></div>
+    </form>
+  </div>
+
+  <!-- Compte créé -->
+  <div class="card ok hide" id="done">
+    <div class="tick">✓</div>
+    <h2>Compte créé</h2>
+    <p>Voici ton code de connexion :</p>
+    <div class="bigcode" id="theCode">------</div>
+    <p id="copied"></p>
+    <div class="warn"><b>Note ce code maintenant.</b> Tu en auras besoin avec ton email chaque fois que tu te connectes. Prends-le en photo ou écris-le.</div>
+    <button class="btn" id="enter">Entrer dans le jeu</button>
+    <button class="btn alt" id="copyAgain">Copier le code</button>
+  </div>
+
+  <div class="foot">Jeu responsable. Les jeux se font uniquement avec des points,<br>aucun argent n'est misé.</div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const sb = supabase.createClient(BW.url, BW.key);
+
+  // Déjà connecté : on va directement au jeu
+  sb.auth.getSession().then(({ data }) => { if(data.session) location.replace("index.html"); });
+
+  // Onglets
+  function tab(ins){
+    $("tIns").classList.toggle("on", ins); $("tCon").classList.toggle("on", !ins);
+    $("fIns").classList.toggle("hide", !ins); $("fCon").classList.toggle("hide", ins);
+  }
+  $("tIns").onclick = () => tab(true);
+  $("tCon").onclick = () => tab(false);
+
+  function err(id, t){ const m = $(id); m.textContent = t; m.className = "msg err"; }
+  function clear(id){ $(id).className = "msg"; }
+  const trad = m => {
+    m = (m || "").toLowerCase();
+    if(m.includes("already")) return "Cet email a déjà un compte. Va dans l'onglet Connexion.";
+    if(m.includes("invalid login")) return "Email ou code incorrect.";
+    if(m.includes("rate") || m.includes("seconds")) return "Trop d'essais. Attends une minute puis réessaie.";
+    if(m.includes("fetch") || m.includes("network")) return "Pas de connexion internet. Réessaie.";
+    if(m.includes("email") && m.includes("invalid")) return "Cet email n'est pas valide.";
+    return "Une erreur est survenue : " + m;
+  };
+
+  // Code à 6 chiffres, tiré au hasard de façon sûre
+  function newCode(){
+    const a = new Uint32Array(1); crypto.getRandomValues(a);
+    return String(a[0] % 900000 + 100000);
+  }
+
+  // Inscription
+  let theCode = "";
+  $("fIns").addEventListener("submit", async e => {
+    e.preventDefault(); clear("mIns");
+    const email = $("iMail").value.trim().toLowerCase();
+    const pseudo = $("iPseudo").value.trim();
+    if(pseudo && pseudo.length < 3) return err("mIns", "Le pseudo doit avoir au moins 3 caractères.");
+    const code = newCode();
+    $("bIns").disabled = true; $("bIns").textContent = "Création…";
+    const { data, error } = await sb.auth.signUp({ email, password: code });
+    $("bIns").disabled = false; $("bIns").textContent = "Créer mon compte";
+    if(error) return err("mIns", trad(error.message));
+    if(data.user && data.user.identities && data.user.identities.length === 0)
+      return err("mIns", "Cet email a déjà un compte. Va dans l'onglet Connexion.");
+    if(!data.session)
+      return err("mIns", "Compte créé, mais la confirmation par email est encore active dans Supabase. Désactive « Confirm email » puis réessaie.");
+    if(pseudo) await sb.from("profils_jeu").update({ pseudo }).eq("id", data.user.id);
+    theCode = code;
+    $("theCode").textContent = code;
+    $("forms").classList.add("hide"); $("done").classList.remove("hide");
+    copy();
+  });
+
+  async function copy(){
+    try{ await navigator.clipboard.writeText(theCode); $("copied").textContent = "Code copié automatiquement."; }
+    catch(e){ $("copied").textContent = "Copie le code à la main."; }
+  }
+  $("copyAgain").onclick = copy;
+  $("enter").onclick = () => location.replace("index.html");
+
+  // Connexion
+  $("fCon").addEventListener("submit", async e => {
+    e.preventDefault(); clear("mCon");
+    const email = $("cMail").value.trim().toLowerCase();
+    const code = $("cCode").value.trim();
+    if(!/^\d{6}$/.test(code)) return err("mCon", "Le code a exactement 6 chiffres.");
+    $("bCon").disabled = true; $("bCon").textContent = "Connexion…";
+    const { error } = await sb.auth.signInWithPassword({ email, password: code });
+    $("bCon").disabled = false; $("bCon").textContent = "Se connecter";
+    if(error) return err("mCon", trad(error.message));
+    location.replace("index.html");
+  });
+</script>
+</body>
+</html>
