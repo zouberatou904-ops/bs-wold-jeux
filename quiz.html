@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Quiz</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#0a1020; --panel:#111a30; --panel2:#17233f; --line:rgba(255,255,255,.08);
+    --text:#e8ecf6; --muted:#8a97b5; --orange:#ff8a1f; --orange2:#ffb04d;
+    --violet:#7c5cff; --green:#22c55e; --red:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:30px}
+  .wrap{max-width:520px;margin:0 auto}
+  .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .hide{display:none!important}
+
+  /* ---------- En-tête ---------- */
+  header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:10px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none}
+  .ttl{flex:1;min-width:0}
+  .ttl b{display:block;font-size:16px;line-height:1.2}
+  .ttl small{color:var(--muted);font-size:11.5px}
+  .bal{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 11px;text-align:right}
+  .bal span{font-size:10.5px;color:var(--muted);display:block;line-height:1}
+  .bal b{font-size:14px;line-height:1.3}
+
+  main{padding:14px}
+
+  /* ---------- Cartes de quiz ---------- */
+  .qc{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+  .qc.soir{border-color:rgba(124,92,255,.45);background:linear-gradient(135deg,#171a45,#241a5c 60%,#34206f)}
+  .qh{display:flex;align-items:center;gap:12px;padding:14px}
+  .ico{width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.08);display:grid;place-items:center;color:var(--orange2);flex:none}
+  .qh b{display:block;font-size:15px}
+  .qh small{color:var(--muted);font-size:12px}
+  .qc.soir .qh small{color:#cfc8f5}
+  .qh .tx{flex:1;min-width:0}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.8px;background:rgba(239,68,68,.16);color:#ff7b7b;border:1px solid rgba(239,68,68,.4);padding:3px 8px;border-radius:5px;flex:none}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:bl 1.2s infinite}
+  @keyframes bl{50%{opacity:.3}}
+  .qb{padding:0 14px 14px}
+  .res{display:flex;justify-content:space-between;align-items:center;background:rgba(8,12,30,.45);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:10px;font-size:13px}
+  .res b{color:var(--green)}
+  .prime{color:var(--orange2);font-weight:800}
+  .cdn{text-align:center;background:rgba(8,12,30,.45);border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:10px;color:var(--muted);font-size:12.5px}
+  .cdn b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px}
+  .btn{width:100%;border:0;border-radius:9px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn:disabled{opacity:.5}
+  .btn + .btn{margin-top:8px}
+
+  .sh{display:flex;align-items:center;margin:20px 0 9px}
+  .sh h3{font-size:12px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:8px}
+  .sh h3::before{content:"";width:3px;height:13px;background:var(--orange);border-radius:2px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+  .rule{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45}
+  .rule:first-child{border-top:0}
+  .rule .i{width:17px;height:17px;color:var(--orange2);margin-top:1px}
+  .foot{margin-top:16px;text-align:center;color:var(--muted);font-size:11px;line-height:1.5}
+  .empty{text-align:center;color:var(--muted);padding:30px 14px;line-height:1.6}
+  .empty .btn{margin-top:14px}
+
+  /* ---------- Jeu ---------- */
+  .ph{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+  .ph .pp{color:var(--orange2)}
+  .ph .pp b{font-size:15px}
+  .tbar{height:8px;border-radius:5px;background:var(--panel2);overflow:hidden}
+  .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--violet),var(--orange));border-radius:5px;transition:width .12s linear}
+  .tbar i.low{background:var(--red)}
+  .tnum{text-align:right;font-size:12px;color:var(--muted);margin:5px 2px 10px;font-variant-numeric:tabular-nums}
+  .qbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 16px;font-size:18px;font-weight:800;line-height:1.4;min-height:104px;display:flex;align-items:center}
+  #choices{margin-top:12px;display:grid;gap:9px}
+  .ch{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:var(--panel);border:1.5px solid var(--line);color:var(--text);border-radius:11px;padding:13px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+  .ch:active:not(:disabled){background:var(--panel2)}
+  .ch .l{width:30px;height:30px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--orange2);flex:none}
+  .ch.pick{border-color:var(--orange)}
+  .ch.good{border-color:var(--green);background:rgba(34,197,94,.14)}
+  .ch.good .l{background:var(--green);color:#052e12}
+  .ch.bad{border-color:var(--red);background:rgba(239,68,68,.14)}
+  .ch.bad .l{background:var(--red);color:#fff}
+  .ch:disabled{cursor:default}
+  .fb{margin-top:12px;min-height:22px;text-align:center;font-weight:800;font-size:14px}
+  .fb.ok{color:var(--green)}
+  .fb.ko{color:#ff8a8a}
+
+  /* ---------- Résultat ---------- */
+  .done{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 16px}
+  .done small{color:var(--muted);font-size:12px;letter-spacing:.8px;text-transform:uppercase;font-weight:700}
+  .done .big{font-size:50px;font-weight:900;color:var(--orange2);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .done .big .u{font-size:18px;color:var(--muted);font-weight:700}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 14px}
+  .st{background:var(--panel2);border-radius:10px;padding:11px}
+  .st small{display:block;margin-bottom:4px}
+  .st b{font-size:17px}
+  .note{color:var(--muted);font-size:12.5px;line-height:1.5;margin-bottom:16px}
+
+  /* ---------- Classement ---------- */
+  .rk{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .rrow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+  .rrow:first-child{border-top:0}
+  .rrow.me{background:rgba(255,138,31,.12)}
+  .rg{width:28px;height:28px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+  .rrow:nth-child(1) .rg{background:#eab308;color:#2a1a00}
+  .rrow:nth-child(2) .rg{background:#cbd5e1;color:#1e293b}
+  .rrow:nth-child(3) .rg{background:#c2763a;color:#2a1200}
+  .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pt{font-weight:800;color:var(--orange2);text-align:right;font-size:13px}
+  .pt em{display:block;font-style:normal;color:var(--green);font-size:11px}
+  .moi{margin-top:10px;text-align:center;color:var(--muted);font-size:12.5px}
+
+  .fb.ko{font-size:15px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);border-radius:10px;padding:10px 12px;line-height:1.5}
+  .fb.ok{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.45);border-radius:10px;padding:10px 12px}
+  .fb small{display:block;font-weight:600;color:var(--text);font-size:12.5px;margin-top:2px}
+  .lost .x{font-size:54px;font-weight:900;color:var(--red);line-height:1}
+  .lost .lt{display:block;font-size:24px;margin:6px 0 4px}
+  .adbox{background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:10px;margin:14px 0;min-height:110px;display:none}
+  .adbox.on{display:block}
+  .adbox small{display:block;text-align:center;margin-bottom:8px}
+  #adslot{min-height:80px;display:grid;place-items:center;color:var(--muted);font-size:12.5px}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);font-size:13px;max-width:92vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5V16h8v-2.5A6 6 0 0012 3z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+</svg>
+
+<header>
+  <div class="bar">
+    <a class="back" href="index.html" aria-label="Retour à l'accueil"><svg class="i"><use href="#i-back"/></svg></a>
+    <div class="ttl"><b>Quiz</b><small>Réponds, gagne des points</small></div>
+    <div class="bal"><span>Solde</span><b id="bal">… pts</b></div>
+  </div>
+</header>
+
+<div class="wrap"><main>
+
+  <!-- Accueil des quiz -->
+  <section id="v-lobby">
+    <div id="cards"><div class="empty">Chargement…</div></div>
+    <div class="sh"><h3>Règles</h3></div>
+    <div class="box">
+      <div class="rule"><svg class="i"><use href="#i-bulb"/></svg><div><b>10 points</b> par bonne réponse.</div></div>
+      <div class="rule"><svg class="i"><use href="#i-flame"/></svg><div><b>Série</b> : 3 bonnes réponses d'affilée rapportent +5 points par réponse, 5 d'affilée +10.</div></div>
+      <div class="rule"><svg class="i"><use href="#i-clock"/></svg><div><b>20 secondes</b> par question. Une seule participation par quiz.</div></div>
+      <div class="rule"><svg class="i"><use href="#i-crown"/></svg><div><b>Quiz du soir</b> : le Top 3 se partage la cagnotte (50 % / 30 % / 20 %). En cas d'égalité, le plus rapide gagne.</div></div>
+    </div>
+    <div class="foot">Jeu responsable. Les jeux se font uniquement avec des points,<br>aucun argent n'est misé.</div>
+  </section>
+
+  <!-- Question -->
+  <section id="v-play" class="hide">
+    <div class="ph"><span id="pn">Question 1 / 5</span><span class="pp"><b id="pg">0</b> pts</span></div>
+    <div class="tbar"><i id="tfill"></i></div>
+    <div class="tnum"><span id="tnum">20</span> s</div>
+    <div class="qbox"><span id="qtext"></span></div>
+    <div id="choices"></div>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <!-- Perdu : pub pour revivre -->
+  <section id="v-lost" class="hide">
+    <div class="done lost">
+      <div class="x">✗</div>
+      <b class="lt">Perdu !</b>
+      <div class="note" id="lnote"></div>
+      <div class="stats">
+        <div class="st"><small>Points gagnés</small><b id="lpts">0</b></div>
+        <div class="st"><small>Vies restantes</small><b id="lvies">0</b></div>
+      </div>
+      <div class="adbox" id="adbox"><small>Publicité</small><div id="adslot">Espace publicitaire</div></div>
+      <button class="btn" id="lrev">Regarder une pub pour continuer</button>
+      <button class="btn ghost" id="lquit">Arrêter et garder mes points</button>
+    </div>
+  </section>
+
+  <!-- Résultat -->
+  <section id="v-result" class="hide">
+    <div class="done">
+      <small>Points gagnés</small>
+      <div class="big"><span id="rpts">0</span> <span class="u">pts</span></div>
+      <div class="stats">
+        <div class="st"><small>Bonnes réponses</small><b id="rbon">0 / 0</b></div>
+        <div class="st"><small>Ton solde</small><b id="rsol">0 pts</b></div>
+      </div>
+      <div class="note" id="rnote"></div>
+      <button class="btn" id="rrank">Voir le classement</button>
+      <button class="btn ghost" id="rback">Retour aux quiz</button>
+    </div>
+  </section>
+
+  <!-- Classement -->
+  <section id="v-rank" class="hide">
+    <div class="sh" style="margin-top:0"><h3 id="rktitle">Classement</h3></div>
+    <div class="rk" id="rklist"></div>
+    <div class="moi" id="rkmoi"></div>
+    <button class="btn ghost" id="rkback" style="margin-top:14px">Retour aux quiz</button>
+  </section>
+
+</main></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const sb = supabase.createClient(BW.url, BW.key);
+  const TZ = "Africa/Porto-Novo";
+  const QUESTION_MS = 20000;
+
+  let uid = null, state = null, S = null;
+  let off = 0;            // décalage entre l'horloge du serveur et celle du téléphone
+  let timer = null, tickId = null, locked = false, lastLoad = 0;
+
+  const fmtPts = n => Math.round(n).toLocaleString("fr-FR") + " pts";
+  const now = () => Date.now() + off;
+  const hhmm = ms => new Date(ms).toLocaleTimeString("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+  const cd = ms => {
+    const s = Math.floor(Math.max(0, ms) / 1000);
+    return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(x => String(x).padStart(2, "0")).join(":");
+  };
+  let tt;
+  function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2400); }
+  function show(id){
+    ["v-lobby", "v-play", "v-lost", "v-result", "v-rank"].forEach(v => $(v).classList.toggle("hide", v !== id));
+    window.scrollTo(0, 0);
+  }
+  const ERR = {
+    pas_ouvert: "Ce quiz n'est pas encore ouvert",
+    ferme: "Ce quiz est fermé",
+    deja_joue: "Tu as déjà joué ce quiz",
+    introuvable: "Quiz introuvable",
+    pas_demarre: "Quiz non démarré",
+    en_attente: "Regarde la pub pour continuer",
+    pas_en_attente: "Action impossible",
+    plus_de_vies: "Plus de vie disponible"
+  };
+
+  /* ---------- Démarrage ---------- */
+  (async function init(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(!session){ location.replace("connexion.html"); return; }
+    uid = session.user.id;
+    refreshBal();
+    loadLobby();
+  })();
+
+  async function refreshBal(){
+    const { data } = await sb.from("profils_jeu").select("points").eq("id", uid).single();
+    if(data) $("bal").textContent = fmtPts(data.points);
+  }
+
+  /* ---------- Accueil des quiz ---------- */
+  async function loadLobby(){
+    lastLoad = Date.now();
+    show("v-lobby");
+    const { data, error } = await sb.rpc("quiz_etat");
+    if(error || !data){
+      $("cards").innerHTML = '<div class="empty">Impossible de charger les quiz.<br>Vérifie ta connexion.<br><button class="btn" id="retry">Réessayer</button></div>';
+      $("retry").onclick = loadLobby;
+      return;
+    }
+    state = data;
+    off = data.maintenant_ms - Date.now();
+    renderCards();
+    clearInterval(tickId);
+    tickId = setInterval(tick, 1000);
+    tick();
+  }
+
+  function renderCards(){
+    const box = $("cards");
+    box.innerHTML = "";
+    if(!state.sessions || !state.sessions.length){
+      box.innerHTML = '<div class="empty">Les quiz du jour arrivent bientôt.<br>Reviens dans quelques instants.</div>';
+      return;
+    }
+    state.sessions.forEach(s => {
+      const soir = s.type === "soir";
+      const c = document.createElement("div");
+      c.className = "qc" + (soir ? " soir" : "");
+
+      const head = document.createElement("div");
+      head.className = "qh";
+      head.innerHTML = '<div class="ico"><svg class="i"><use href="#' + (soir ? "i-moon" : "i-bulb") + '"/></svg></div><div class="tx"><b></b><small></small></div>';
+      head.querySelector("b").textContent = soir ? "Quiz du soir · " + hhmm(s.ouvre_ms) : "Quiz du jour";
+      head.querySelector("small").textContent = s.nb + " questions · " + (soir ? "cagnotte " + fmtPts(s.cagnotte) : "ouvert toute la journée");
+      if(soir && s.statut === "ouvert"){
+        const ch = document.createElement("span");
+        ch.className = "chip";
+        ch.innerHTML = '<i class="dot"></i>EN DIRECT';
+        head.appendChild(ch);
+      }
+      c.appendChild(head);
+
+      const body = document.createElement("div");
+      body.className = "qb";
+
+      if(s.termine){
+        body.innerHTML = '<div class="res"><span>Terminé · <b></b></span><span></span></div>';
+        body.querySelector("b").textContent = s.points + " pts";
+        body.querySelectorAll("span")[1].textContent = s.bonnes + " / " + s.nb + " bonnes";
+        if(s.prime > 0){
+          const p = document.createElement("div");
+          p.className = "res";
+          p.innerHTML = '<span>Prime du classement</span><span class="prime"></span>';
+          p.querySelector(".prime").textContent = "+" + fmtPts(s.prime);
+          body.appendChild(p);
+        }
+        body.appendChild(btn("Voir le classement", "ghost", () => openRank(s.id, s)));
+      } else if(s.statut === "ouvert"){
+        if(s.joue){
+          const r = document.createElement("div");
+          r.className = "res";
+          r.innerHTML = "<span>En cours</span><span></span>";
+          r.querySelectorAll("span")[1].textContent = s.repondues + " / " + s.nb + " questions";
+          body.appendChild(r);
+        }
+        body.appendChild(btn(s.joue ? "Continuer le quiz" : "Jouer maintenant", "", () => start(s.id)));
+      } else if(s.statut === "avenir"){
+        const d = document.createElement("div");
+        d.className = "cdn";
+        d.dataset.t = s.ouvre_ms;
+        d.innerHTML = "Ouvre dans<b>--:--:--</b>";
+        body.appendChild(d);
+        const b = btn("Pas encore ouvert", "ghost", () => {});
+        b.disabled = true;
+        body.appendChild(b);
+      } else {
+        const r = document.createElement("div");
+        r.className = "res";
+        r.innerHTML = "<span>Quiz fermé</span><span></span>";
+        r.querySelectorAll("span")[1].textContent = s.joue ? s.points + " pts" : "Tu n'as pas joué";
+        body.appendChild(r);
+        body.appendChild(btn("Voir le classement", "ghost", () => openRank(s.id, s)));
+      }
+      c.appendChild(body);
+      box.appendChild(c);
+    });
+  }
+
+  function btn(label, cls, fn){
+    const b = document.createElement("button");
+    b.className = "btn" + (cls ? " " + cls : "");
+    b.textContent = label;
+    b.onclick = fn;
+    return b;
+  }
+
+  // Compte à rebours + rechargement automatique quand un quiz s'ouvre ou se ferme
+  function tick(){
+    if($("v-lobby").classList.contains("hide") || !state) return;
+    let reload = false;
+    document.querySelectorAll(".cdn").forEach(el => {
+      const left = Number(el.dataset.t) - now();
+      el.querySelector("b").textContent = cd(left);
+      if(left <= 0) reload = true;
+    });
+    state.sessions.forEach(s => {
+      if(s.statut === "ouvert" && now() > s.ferme_ms) reload = true;
+    });
+    if(reload && Date.now() - lastLoad > 3000) loadLobby();
+  }
+
+  /* ---------- Jouer ---------- */
+  async function start(id){
+    const { data, error } = await sb.rpc("quiz_demarrer", { p_session: id });
+    if(error){ toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ toast(ERR[data.erreur] || "Erreur"); loadLobby(); return; }
+    clearInterval(tickId);
+    S = {
+      id: data.session, type: data.type, total: data.total, i: data.repondues,
+      pts: data.points, bonnes: data.bonnes, serie: data.serie_cours,
+      qs: data.questions, restant: data.restant_ms,
+      vies: Math.max(0, (data.max_revives || 2) - (data.revives || 0))
+    };
+    if(!S.qs || S.i >= S.total){ loadLobby(); return; }
+    if(data.en_attente){ showLost(); return; }
+    show("v-play");
+    question();
+  }
+
+  function question(){
+    const q = S.qs[S.i];
+    locked = false;
+    $("pn").textContent = "Question " + (S.i + 1) + " / " + S.total;
+    $("pg").textContent = S.pts;
+    $("qtext").textContent = q.question;
+    $("fb").textContent = "";
+    $("fb").className = "fb";
+    const box = $("choices");
+    box.innerHTML = "";
+    ["A", "B", "C", "D"].forEach((L, k) => {
+      const b = document.createElement("button");
+      b.className = "ch";
+      b.dataset.k = k;
+      b.innerHTML = '<span class="l"></span><span class="t"></span>';
+      b.querySelector(".l").textContent = L;
+      b.querySelector(".t").textContent = q.choix[k];
+      box.appendChild(b);
+    });
+    const ms = S.restant != null ? Math.min(QUESTION_MS, S.restant) : QUESTION_MS;
+    S.restant = null;
+    runTimer(ms);
+  }
+  $("choices").addEventListener("click", e => {
+    const b = e.target.closest(".ch");
+    if(b && !b.disabled) answer(Number(b.dataset.k));
+  });
+
+  function runTimer(ms){
+    clearInterval(timer);
+    const end = performance.now() + ms, fill = $("tfill");
+    const upd = () => {
+      const left = Math.max(0, end - performance.now());
+      fill.style.width = (left / QUESTION_MS * 100) + "%";
+      fill.classList.toggle("low", left <= 5000);
+      $("tnum").textContent = Math.ceil(left / 1000);
+      if(left <= 0){ clearInterval(timer); answer(-1); }
+    };
+    upd();
+    timer = setInterval(upd, 100);
+  }
+
+  async function answer(c){
+    if(locked) return;
+    locked = true;
+    clearInterval(timer);
+    const q0 = S.qs[S.i];
+    const btns = [...$("choices").children];
+    btns.forEach(b => b.disabled = true);
+    if(c >= 0) btns[c].classList.add("pick");
+
+    const { data, error } = await sb.rpc("quiz_repondre", { p_session: S.id, p_choix: c });
+    if(error){
+      toast("Connexion perdue. Reprise…");
+      setTimeout(() => start(S.id), 1500);
+      return;
+    }
+    if(data.erreur){
+      toast(ERR[data.erreur] || "Erreur");
+      loadLobby();
+      return;
+    }
+    btns.forEach(b => b.classList.remove("pick"));
+    btns[data.bonne].classList.add("good");
+    if(c >= 0 && !data.correct) btns[c].classList.add("bad");
+
+    S.pts = data.points; S.bonnes = data.bonnes; S.serie = data.serie_cours; S.i = data.repondues;
+    $("pg").textContent = S.pts;
+    $("bal").textContent = fmtPts(data.solde);
+    S.solde = data.solde;
+
+    const fb = $("fb");
+    if(data.correct){
+      fb.className = "fb ok";
+      fb.textContent = "Bonne réponse ! +" + data.gain + " pts" + (data.serie_cours >= 2 ? " · Série ×" + data.serie_cours : "");
+    } else {
+      fb.className = "fb ko";
+      fb.textContent = (c < 0 ? "✗ Temps écoulé" : "✗ Mauvaise réponse");
+      const sm = document.createElement("small");
+      sm.textContent = "La bonne réponse : " + q0.choix[data.bonne];
+      fb.appendChild(sm);
+    }
+    if(data.revives != null) S.vies = Math.max(0, (data.max_revives || 2) - data.revives);
+    setTimeout(() => { data.termine ? finish() : data.perdu ? showLost() : question(); }, data.correct ? 1300 : 2400);
+  }
+
+  /* ---------- Perdu : revivre en regardant une pub ---------- */
+  let adTimer = null;
+  function loadAd(){
+    const slot = $("adslot");
+    if(slot.dataset.done) return;
+    slot.dataset.done = "1";
+    const src = window.BW && BW.adSrc, id = window.BW && BW.adId;
+    if(!src || !id || !/^(https:)?\/\//.test(src)) return;   // pas de code pub : l'espace reste vide
+    slot.textContent = "";
+    const box = document.createElement("div"); box.id = id; slot.appendChild(box);
+    const sc = document.createElement("script"); sc.async = true; sc.setAttribute("data-cfasync", "false"); sc.src = src;
+    slot.appendChild(sc);
+  }
+  function showLost(){
+    clearInterval(adTimer);
+    show("v-lost");
+    $("adbox").classList.remove("on");
+    $("lpts").textContent = S.pts + " pts";
+    $("lvies").textContent = S.vies + " / 2";
+    const ok = S.vies > 0;
+    $("lnote").textContent = ok
+      ? "Regarde une courte pub (15 secondes) pour continuer le quiz, ou arrête-toi ici et garde tes points."
+      : "Tu n'as plus de vie pour ce quiz. Tes points sont conservés.";
+    const r = $("lrev");
+    r.classList.toggle("hide", !ok);
+    r.disabled = false; r.textContent = "Regarder une pub pour continuer";
+    $("lquit").disabled = false;
+  }
+  $("lrev").onclick = async () => {
+    const r = $("lrev"); r.disabled = true; $("lquit").disabled = true;
+    const { data, error } = await sb.rpc("quiz_revive_demander", { p_session: S.id });
+    if(error || !data){ toast("Connexion impossible, réessaie"); showLost(); return; }
+    if(data.erreur){ toast(ERR[data.erreur] || "Erreur"); loadLobby(); return; }
+    $("adbox").classList.add("on"); loadAd();
+    let left = Math.ceil((data.attente_ms || 15000) / 1000);
+    r.textContent = "Pub en cours… " + left + " s";
+    adTimer = setInterval(async () => {
+      left--;
+      if(left > 0){ r.textContent = "Pub en cours… " + left + " s"; return; }
+      clearInterval(adTimer);
+      r.textContent = "Chargement…";
+      let res = await sb.rpc("quiz_revive_confirmer", { p_session: S.id });
+      if(res.data && res.data.erreur === "trop_tot"){
+        await new Promise(ok => setTimeout(ok, (res.data.reste_ms || 1000) + 300));
+        res = await sb.rpc("quiz_revive_confirmer", { p_session: S.id });
+      }
+      if(res.error || !res.data || res.data.erreur){
+        toast(res.data && ERR[res.data.erreur] || "Connexion impossible, réessaie"); showLost(); return;
+      }
+      S.vies = Math.max(0, (res.data.max_revives || 2) - res.data.revives);
+      show("v-play"); question();
+    }, 1000);
+  };
+  $("lquit").onclick = async () => {
+    $("lquit").disabled = true;
+    const { data, error } = await sb.rpc("quiz_abandonner", { p_session: S.id });
+    if(error || !data || data.erreur){ toast("Connexion impossible, réessaie"); $("lquit").disabled = false; return; }
+    S.solde = data.solde; $("bal").textContent = fmtPts(data.solde);
+    finish();
+  };
+
+  /* ---------- Résultat ---------- */
+  function finish(){
+    const sess = state && state.sessions.find(s => s.id === S.id);
+    $("rpts").textContent = S.pts;
+    $("rbon").textContent = S.bonnes + " / " + S.total;
+    $("rsol").textContent = fmtPts(S.solde != null ? S.solde : 0);
+    $("rnote").textContent = S.type === "soir"
+      ? "Le classement final et la cagnotte sont calculés à " + (sess ? hhmm(sess.ferme_ms) : "22h00") + "."
+      : "Reviens demain pour un nouveau quiz du jour.";
+    $("rrank").onclick = () => openRank(S.id, sess || { type: S.type });
+    show("v-result");
+  }
+  $("rback").onclick = loadLobby;
+  $("rkback").onclick = loadLobby;
+
+  /* ---------- Classement ---------- */
+  async function openRank(id, s){
+    const { data, error } = await sb.rpc("quiz_classement", { p_session: id });
+    if(error || !data){ toast("Classement indisponible"); return; }
+    $("rktitle").textContent = "Classement · " + (s && s.type === "soir" ? "Quiz du soir" : "Quiz du jour");
+    const list = $("rklist");
+    list.innerHTML = "";
+    const top = data.top || [];
+    if(!top.length){
+      list.innerHTML = '<div class="empty">Personne n\'a encore joué.<br>Sois le premier !</div>';
+    } else {
+      top.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "rrow" + (r.moi ? " me" : "");
+        row.innerHTML = '<span class="rg"></span><span class="nm"></span><span class="pt"></span>';
+        row.querySelector(".rg").textContent = r.rang;
+        row.querySelector(".nm").textContent = r.pseudo || "Boss";   // texte brut : jamais de HTML venant d'un joueur
+        const pt = row.querySelector(".pt");
+        pt.textContent = r.points + " pts";
+        if(r.prime > 0){
+          const em = document.createElement("em");
+          em.textContent = "+" + fmtPts(r.prime);
+          pt.appendChild(em);
+        }
+        list.appendChild(row);
+      });
+    }
+    const moi = data.moi;
+    $("rkmoi").textContent = moi && moi.rang > 20 ? "Ton rang : #" + moi.rang + " · " + moi.points + " pts" : "";
+    show("v-rank");
+  }
+</script>
+</body>
+</html>
