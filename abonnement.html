@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Abonnement</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px}
+  main{padding:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:8px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .price{font-size:30px;font-weight:900;color:var(--orange2)}
+  .go{display:block;width:100%;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;text-align:center;text-decoration:none}
+  .go:disabled{opacity:.55}
+  .go.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .op{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center;font-weight:800;font-size:13px;cursor:pointer;color:var(--text)}
+  .op.on{border-color:var(--orange);color:var(--orange2)}
+  .num{background:#0d1630;border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:19px;font-weight:900;letter-spacing:1px;margin:8px 0}
+  input{width:100%;background:#0d1630;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;margin:8px 0 12px}
+  .st{border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:12px}
+  .st.wait{background:rgba(255,176,77,.1);border:1px solid rgba(255,176,77,.35);color:var(--orange2)}
+  .st.ko{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.4);color:#fca5a5}
+  .st.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}
+  ol{padding-left:18px;color:var(--muted);font-size:13px;line-height:1.8}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;transition:transform .35s;font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  .hide{display:none!important}
+  .row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .sm{display:flex;gap:6px}
+  .row .sm button{border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font:inherit;font-size:12px}
+  .yes{background:var(--green);color:#04210f}.no{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html">‹</a><b>Abonnement</b></div></header>
+<main class="wrap">
+
+  <div id="vok" class="card hide"><h2>✅ Compte activé</h2><p class="muted">Ton abonnement est actif à vie. Bon jeu !</p><br><a class="go" href="index.html">Retour à l'accueil</a></div>
+
+  <div id="vmain" class="hide">
+    <div class="card">
+      <div class="muted">Abonnement unique · à vie</div>
+      <div class="price"><span id="prix">500</span> F</div>
+      <p class="muted" style="margin-top:6px">Tu paies une seule fois. Ton compte est activé pour toujours et tu reçois ton <b>pack de départ : <span id="pts">500</span> points de jeu</b>.</p>
+    </div>
+
+    <div id="stwait" class="st wait hide">⏳ Ta demande est en cours de vérification. Ton compte sera activé dès que le paiement est confirmé.</div>
+    <div id="stko" class="st ko hide">❌ Ta dernière demande a été refusée (paiement introuvable). Vérifie le numéro de transaction et réessaie.</div>
+
+    <div id="form">
+      <div class="card">
+        <h2>1. Envoie <span id="prix2">500</span> F par Mobile Money</h2>
+        <div class="ops" id="ops"></div>
+        <div class="muted">Envoie le montant exact au numéro :</div>
+        <div class="num" id="num">–</div>
+        <div class="muted" id="nomc"></div>
+      </div>
+      <div class="card">
+        <h2>2. Entre le numéro de transaction</h2>
+        <p class="muted">Tu le trouves dans le SMS de confirmation que tu reçois après l'envoi.</p>
+        <input id="tx" maxlength="40" placeholder="Ex : MP2412XXXXXXXX" autocomplete="off">
+        <button class="go" id="send">Envoyer ma demande</button>
+      </div>
+    </div>
+    <p class="muted" style="text-align:center">La validation se fait manuellement, généralement en quelques minutes.</p>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  let op = "MTN", nums = {}, tt;
+  function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2800); }
+  function drawOps(){
+    $("ops").textContent = "";
+    ["MTN","Moov","Celtiis"].forEach(o => {
+      const d = document.createElement("div"); d.className = "op" + (o === op ? " on" : ""); d.textContent = o;
+      d.onclick = () => { op = o; drawOps(); }; $("ops").appendChild(d);
+    });
+    $("num").textContent = nums[op] || "–";
+  }
+  async function charger(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(!session){ location.replace("connexion.html"); return; }
+    const { data, error } = await sb.rpc("abonnement_etat");
+    if(error || !data){ toast("Connexion impossible"); return; }
+    if(data.abonne){ $("vok").classList.remove("hide"); $("vmain").classList.add("hide"); return; }
+    $("vmain").classList.remove("hide");
+    $("prix").textContent = $("prix2").textContent = data.prix; $("pts").textContent = data.points_depart;
+    nums = data.numeros || {}; $("nomc").textContent = data.nom_compte ? "Au nom de : " + data.nom_compte : "";
+    drawOps();
+    const st = data.demande && data.demande.statut;
+    $("stwait").classList.toggle("hide", st !== "en_attente");
+    $("stko").classList.toggle("hide", st !== "refuse");
+    $("form").classList.toggle("hide", st === "en_attente");
+  }
+  const E = { transaction:"Numéro de transaction invalide", operateur:"Choisis un opérateur", deja_en_attente:"Une demande est déjà en cours", transaction_utilisee:"Ce numéro de transaction est déjà utilisé", trop_essais:"Trop d'essais, réessaie demain", deja_abonne:"Compte déjà activé" };
+  $("send").onclick = async () => {
+    $("send").disabled = true;
+    const { data, error } = await sb.rpc("abonnement_demander", { p_operateur: op, p_txid: $("tx").value });
+    $("send").disabled = false;
+    if(error || !data){ toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ toast(E[data.erreur] || "Demande refusée"); if(data.erreur !== "transaction") charger(); return; }
+    toast("Demande envoyée ✔"); $("tx").value = ""; charger();
+  };
+  charger();
+  setInterval(() => { if(!document.hidden) charger(); }, 20000);
+</script>
+</body></html>
