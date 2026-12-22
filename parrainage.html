@@ -56,6 +56,9 @@
     <div class="num" id="lien" style="font-size:14px;word-break:break-all">–</div>
     <button class="go" id="copier">Copier mon lien</button>
     <button class="go ghost" id="partager" style="margin-top:8px">Partager sur WhatsApp</button></div>
+  <div class="card"><h2>🏅 Top parrains de la semaine</h2>
+    <p class="muted" id="topinfo">Les 3 joueurs qui invitent le plus d'amis abonnés gagnent des BS COIN. Paiement dimanche à 20h.</p>
+    <div id="top"></div></div>
   <div class="card"><h2>Personnaliser mon code</h2>
     <p class="muted">Choisis un nom facile à retenir : 3 à 20 caractères (lettres, chiffres, - ou _).</p>
     <input id="nv" maxlength="20" placeholder="Ex : zouber" autocapitalize="none">
@@ -94,6 +97,22 @@
     if(data.erreur){ toast(data.erreur === "pris" ? "Ce code est déjà pris" : "Format invalide (3-20 : a-z, 0-9, - _)"); return; }
     toast("Code changé ✔"); $("nv").value = ""; charger();
   };
-  charger();
+  async function charger_top(){
+    const { data } = await sb.rpc("parrains_top"); if(!data || data.erreur) return;
+    const T = $("top"); T.textContent = "";
+    const MED = ["🥇","🥈","🥉"];
+    if(!data.liste.length){ const p = document.createElement("p"); p.className = "muted"; p.style.marginTop = "8px"; p.textContent = "Personne pour le moment. Invite un ami et prends la 1re place !"; T.appendChild(p); }
+    data.liste.forEach(x => {
+      const r = document.createElement("div"); r.className = "row"; if(x.moi) r.style.background = "rgba(255,138,31,.08)";
+      const n = document.createElement("b"); n.textContent = (MED[x.rang - 1] || x.rang + ".") + " " + (x.pseudo || "Boss") + (x.moi ? " (toi)" : "");
+      const d = document.createElement("div"); d.className = "muted"; d.style.textAlign = "right";
+      d.textContent = x.amis + " ami(s)"; if(x.prix > 0){ d.appendChild(document.createElement("br")); d.appendChild(coinEl(x.prix + " BS COIN", 16)); }
+      r.append(n, d); T.appendChild(r);
+    });
+    const q = document.createElement("p"); q.className = "muted"; q.style.marginTop = "10px";
+    q.textContent = data.moi ? "Toi : " + data.moi.amis + " ami(s) validé(s) cette semaine, place n°" + data.moi.rang + "." : "Tu n'as encore aucun ami validé cette semaine.";
+    T.appendChild(q);
+  }
+  charger(); charger_top();
 </script>
 </body></html>
