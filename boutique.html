@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Boutique</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<script src="coin.js"></script>
+<style>
+  :root{
+    --bg:#0a1020; --panel:#111a30; --panel2:#17233f; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+    --text:#e8ecf6; --muted:#8a97b5; --orange:#ff8a1f; --orange2:#ffb04d; --green:#22c55e; --red:#ef4444; --violet:#7c5cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:50px}
+  .wrap{max-width:720px;margin:0 auto}
+  .hide{display:none!important}
+  header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:10px 14px;max-width:720px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px;flex:1}
+  .mini{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 12px 4px 5px;font-weight:800;font-size:13.5px;color:var(--orange2)}
+  main{padding:14px}
+
+  /* En-tête de la boutique */
+  .hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 18px;background:linear-gradient(125deg,#1b1450 0%,#3a1d8f 55%,#c2461f 130%);border:1px solid rgba(255,255,255,.12);margin-bottom:16px}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,176,77,.45),transparent 65%)}
+  .hero small{color:rgba(255,255,255,.7);font-size:12.5px;font-weight:600}
+  .hero h1{font-size:22px;line-height:1.2;margin:4px 0 14px;max-width:70%}
+  .bal{display:inline-flex;align-items:center;gap:10px;background:rgba(10,16,32,.55);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 16px 8px 8px;position:relative;z-index:1}
+  .bal img{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,176,77,.6),0 0 18px rgba(255,176,77,.5)}
+  .bal b{font-size:26px;line-height:1;font-weight:800;color:#fff}
+  .bal span{display:block;font-size:11.5px;color:var(--orange2);font-weight:700;margin-top:2px}
+
+  /* Catégories */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:20px;padding:8px 16px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .chip.on{background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;border-color:transparent}
+
+  /* Grille d'articles */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .prod{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;color:var(--text);font:inherit;padding:0;transition:transform .15s,border-color .15s}
+  .prod:active{transform:scale(.98)}
+  .prod:hover{border-color:var(--line2)}
+  .pic{position:relative;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
+  .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .pic .ph{width:100%;height:100%;display:grid;place-items:center;font-size:46px}
+  .badge{position:absolute;top:8px;left:8px;background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);border-radius:12px;padding:3px 9px;font-size:11px;font-weight:800;color:#fff}
+  .badge.low{background:rgba(239,68,68,.9);border-color:transparent}
+  .badge.new{background:linear-gradient(90deg,var(--violet),#c04dff);border-color:transparent}
+  .info{padding:11px 12px 13px;display:flex;flex-direction:column;gap:5px;flex:1}
+  .info h3{font-size:14px;line-height:1.25;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .info p{color:var(--muted);font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .price{margin-top:auto;display:flex;align-items:center;gap:7px;font-weight:800;color:var(--orange2);font-size:15px;padding-top:4px}
+  .price img{width:22px;height:22px;border-radius:50%}
+  .price.cant{color:var(--muted)}
+
+  .empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--panel);border:1px dashed var(--line2);border-radius:16px}
+  .empty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+
+  .sec{margin:26px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+  .ord{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+  .ord .th{width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--panel2);display:grid;place-items:center;font-size:22px;flex:none}
+  .ord .th img{width:100%;height:100%;object-fit:cover}
+  .ord .tx{flex:1;min-width:0}
+  .ord b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ord small{color:var(--muted);font-size:12px}
+  .pill{font-size:11.5px;font-weight:800;border-radius:10px;padding:4px 10px;white-space:nowrap}
+  .pill.wait{background:rgba(255,176,77,.14);color:var(--orange2)}
+  .pill.ok{background:rgba(34,197,94,.14);color:var(--green)}
+  .pill.ko{background:rgba(239,68,68,.14);color:#fca5a5}
+
+  /* Fiche article */
+  .shade{position:fixed;inset:0;background:rgba(4,8,18,.72);z-index:60;opacity:0;pointer-events:none;transition:opacity .25s}
+  .shade.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:720px;margin:0 auto;background:var(--panel);border:1px solid var(--line2);border-bottom:0;border-radius:24px 24px 0 0;max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+  .sheet.on{transform:translateY(0)}
+  .sheet .pic{aspect-ratio:16/10;border-radius:24px 24px 0 0}
+  .sheet .pic .ph{font-size:72px}
+  .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(10,16,32,.7);color:#fff;font-size:18px;cursor:pointer;z-index:2}
+  .body{padding:16px 18px 24px}
+  .body .cat{color:var(--orange2);font-weight:800;font-size:12px}
+  .body h2{font-size:21px;line-height:1.25;margin:2px 0 8px}
+  .body .desc{color:var(--muted);line-height:1.6;font-size:14px;margin-bottom:14px;white-space:pre-line}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .row .pr{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:800;color:var(--orange2)}
+  .row .pr img{width:32px;height:32px;border-radius:50%}
+  .row small{display:block;color:var(--muted);font-size:12px}
+  .row .r{text-align:right;font-size:12.5px;color:var(--muted)}
+  .row .r b{display:block;color:var(--text);font-size:14px}
+  .body input{width:100%;background:#0a1126;border:1px solid var(--line2);border-radius:12px;padding:13px;color:var(--text);font:inherit;margin-bottom:12px}
+  .body input:focus{outline:none;border-color:var(--orange)}
+  .body label{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-bottom:5px}
+  .go{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;text-align:center;text-decoration:none}
+  .go:disabled{opacity:.55}
+  .go.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line2);margin-top:8px}
+  .missing{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fca5a5;border-radius:12px;padding:11px 12px;font-size:13px;margin-bottom:10px;line-height:1.5}
+  .done{text-align:center;padding:26px 10px 8px}
+  .done .ck{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.15);border:2px solid var(--green);display:grid;place-items:center;font-size:36px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  .done h2{margin-bottom:6px}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:90;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  @media (min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="back" href="index.html" aria-label="Retour">‹</a><b>Boutique</b>
+  <div class="mini"><img src="bscoin.png" alt="" width="26" height="26" style="border-radius:50%"><span id="topbal">0</span></div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <small>Ton solde</small>
+    <h1>Dépense tes BS COIN</h1>
+    <div class="bal"><img src="bscoin.png" alt=""><div><b id="solde">0</b><span>BS COIN</span></div></div>
+  </section>
+
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+
+  <div id="mine" class="hide">
+    <div class="sec">Mes commandes</div>
+    <div id="cmd"></div>
+  </div>
+</main>
+
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  let tt, DATA = null, CAT = "Tout";
+  function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2800); }
+  function el(tag, cls, txt){ const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; }
+  const EMO = { forfait:"📶", forfaits:"📶", internet:"📶", jeux:"🎮", jeu:"🎮", ticket:"🎟️", tickets:"🎟️", mode:"👕", telephone:"📱", téléphone:"📱", accessoires:"🎧", cadeaux:"🎁" };
+  const GRAD = ["#ff8a1f,#ff4d6d","#7c5cff,#c04dff","#18c48f,#0a8f9c","#3d7bff,#6aa5ff","#e0457b,#7c5cff","#ffb04d,#e0457b"];
+  function emoji(cat){ return EMO[(cat || "").toLowerCase().trim()] || "🎁"; }
+  function picture(a, cls){
+    const p = el("div", "pic" + (cls ? " " + cls : ""));
+    const ph = () => { p.textContent = ""; const d = el("div", "ph", emoji(a.categorie)); d.style.background = "linear-gradient(145deg," + GRAD[a.id % GRAD.length] + ")"; p.appendChild(d); };
+    if(a.image && /^https:\/\//i.test(a.image)){
+      const im = new Image(); im.alt = a.titre; im.loading = "lazy"; im.onerror = ph; im.src = a.image; p.appendChild(im);
+    } else ph();
+    return p;
+  }
+  function isNew(a){ return a.cree_le && (Date.now() - new Date(a.cree_le)) < 7 * 864e5; }
+
+  function drawChips(){
+    const cats = ["Tout"].concat([...new Set(DATA.articles.map(a => a.categorie))]);
+    const box = $("chips"); box.textContent = "";
+    if(cats.length <= 2){ return; }
+    cats.forEach(c => { const b = el("button", "chip" + (c === CAT ? " on" : ""), c); b.type = "button"; b.onclick = () => { CAT = c; drawChips(); drawGrid(); }; box.appendChild(b); });
+  }
+  function drawGrid(){
+    const g = $("grid"); g.textContent = "";
+    const L = DATA.articles.filter(a => CAT === "Tout" || a.categorie === CAT);
+    if(!L.length){
+      const e = el("div", "empty"); e.style.gridColumn = "1 / -1";
+      e.append(el("b", null, "La boutique se remplit bientôt"), document.createTextNode("De nouveaux articles arrivent. Reviens vite !"));
+      g.appendChild(e); return;
+    }
+    L.forEach(a => {
+      const c = el("button", "prod"); c.type = "button";
+      const p = picture(a);
+      if(a.stock !== null && a.stock <= 5) p.appendChild(el("div", "badge low", "Plus que " + a.stock));
+      else if(isNew(a)) p.appendChild(el("div", "badge new", "Nouveau"));
+      c.appendChild(p);
+      const i = el("div", "info"); i.appendChild(el("h3", null, a.titre));
+      if(a.description) i.appendChild(el("p", null, a.description));
+      const pr = el("div", "price" + (DATA.solde < a.prix ? " cant" : ""));
+      const im = new Image(); im.src = "bscoin.png"; im.alt = ""; pr.append(im, document.createTextNode(a.prix));
+      i.appendChild(pr); c.appendChild(i);
+      c.onclick = () => openSheet(a);
+      g.appendChild(c);
+    });
+  }
+
+  const sheet = $("sheet"), shade = $("shade");
+  function closeSheet(){ sheet.classList.remove("on"); shade.classList.remove("on"); }
+  shade.onclick = closeSheet;
+  document.addEventListener("keydown", e => { if(e.key === "Escape") closeSheet(); });
+
+  function openSheet(a){
+    sheet.textContent = "";
+    const top = picture(a); const x = el("button", "x", "✕"); x.type = "button"; x.setAttribute("aria-label", "Fermer"); x.onclick = closeSheet; top.appendChild(x);
+    sheet.appendChild(top);
+    const body = el("div", "body");
+    body.appendChild(el("div", "cat", a.categorie));
+    body.appendChild(el("h2", null, a.titre));
+    if(a.description) body.appendChild(el("div", "desc", a.description));
+
+    const r = el("div", "row");
+    const pr = el("div", "pr"); const im = new Image(); im.src = "bscoin.png"; im.alt = ""; pr.append(im, document.createTextNode(a.prix));
+    const left = el("div"); left.append(pr);
+    const rt = el("div", "r");
+    rt.append(el("b", null, "Solde après achat"), document.createTextNode(Math.max(0, DATA.solde - a.prix) + " BS COIN"));
+    r.append(left, rt); body.appendChild(r);
+    if(a.stock !== null){ const st = el("div", null, "Stock : " + a.stock + " restant(s)"); st.style.cssText = "color:var(--muted);font-size:12.5px;margin:0 2px 12px"; body.appendChild(st); }
+
+    let inp = null;
+    if(a.info){
+      const lb = el("label", null, a.info); lb.htmlFor = "inf"; body.appendChild(lb);
+      inp = el("input"); inp.id = "inf"; inp.maxLength = 200; inp.autocomplete = "off"; body.appendChild(inp);
+    }
+    if(DATA.solde < a.prix){
+      const m = el("div", "missing", "Il te manque " + (a.prix - DATA.solde) + " BS COIN. Gagne-les avec les tâches des partenaires ou le classement de la semaine.");
+      body.appendChild(m);
+      const t = el("a", "go", "Voir les tâches"); t.href = "taches.html"; body.appendChild(t);
+    } else {
+      const b = el("button", "go", "Acheter pour " + a.prix + " BS COIN"); b.type = "button";
+      b.onclick = async () => {
+        if(a.info && !(inp.value.trim().length >= 3)){ toast("Remplis le champ demandé"); inp.focus(); return; }
+        b.disabled = true; b.textContent = "Commande en cours…";
+        const { data, error } = await sb.rpc("boutique_acheter", { p_article: a.id, p_info: inp ? inp.value : "" });
+        if(error || !data){ toast("Connexion impossible, réessaie"); b.disabled = false; b.textContent = "Acheter pour " + a.prix + " BS COIN"; return; }
+        if(data.erreur){
+          if(data.erreur !== "abonnement") toast({info:"Remplis le champ demandé", solde:"Solde insuffisant", rupture:"Cet article est épuisé", introuvable:"Article indisponible"}[data.erreur] || "Achat refusé");
+          closeSheet(); charger(); return;
+        }
+        success(a, data.solde); charger();
+      };
+      body.appendChild(b);
+      const c = el("button", "go ghost", "Annuler"); c.type = "button"; c.onclick = closeSheet; body.appendChild(c);
+    }
+    sheet.appendChild(body);
+    sheet.classList.add("on"); shade.classList.add("on");
+  }
+  function success(a, solde){
+    sheet.textContent = "";
+    const d = el("div", "body"); const w = el("div", "done");
+    w.append(el("div", "ck", "✓"), el("h2", null, "Commande envoyée !"));
+    const p = el("p"); p.style.cssText = "color:var(--muted);line-height:1.6;margin-bottom:18px";
+    p.textContent = "« " + a.titre + " » sera livré dès que ton paiement est vérifié. Tu peux suivre ta commande plus bas. Il te reste " + solde + " BS COIN.";
+    w.appendChild(p); d.appendChild(w);
+    const b = el("button", "go", "Super"); b.type = "button"; b.onclick = closeSheet; d.appendChild(b);
+    sheet.appendChild(d);
+  }
+
+  const ST = { en_attente:["En préparation", "wait"], livre:["Livrée", "ok"], refuse:["Refusée · remboursée", "ko"] };
+  function drawOrders(){
+    const C = $("cmd"); C.textContent = "";
+    $("mine").classList.toggle("hide", !DATA.commandes.length);
+    DATA.commandes.forEach(o => {
+      const r = el("div", "ord");
+      const th = el("div", "th", "🛍️"); r.appendChild(th);
+      const tx = el("div", "tx"); tx.append(el("b", null, o.titre), el("small", null, o.prix + " BS COIN · " + new Date(o.date).toLocaleDateString("fr-FR")));
+      r.appendChild(tx);
+      const s = ST[o.statut] || [o.statut, "wait"]; r.appendChild(el("div", "pill " + s[1], s[0]));
+      C.appendChild(r);
+    });
+  }
+
+  async function charger(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("boutique_liste");
+    if(!data){ toast("Connexion impossible"); return; }
+    DATA = data;
+    $("solde").textContent = data.solde; $("topbal").textContent = data.solde;
+    if(CAT !== "Tout" && !data.articles.some(a => a.categorie === CAT)) CAT = "Tout";
+    drawChips(); drawGrid(); drawOrders();
+  }
+  charger();
+</script>
+</body>
+</html>

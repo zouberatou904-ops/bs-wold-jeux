@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Classement</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<style>
+  :root{
+    --bg:#0a1020; --panel:#111a30; --panel2:#17233f; --line:rgba(255,255,255,.08);
+    --text:#e8ecf6; --muted:#8a97b5; --orange:#ff8a1f; --orange2:#ffb04d;
+    --green:#22c55e; --red:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .hide{display:none!important}
+  header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:10px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none}
+  .ttl{flex:1;min-width:0}
+  .ttl b{display:block;font-size:16px;line-height:1.2}
+  .ttl small{color:var(--muted);font-size:11.5px}
+  .bal{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 11px;text-align:right}
+  .bal span{font-size:10.5px;color:var(--muted);display:block;line-height:1}
+  .bal b{font-size:14px;line-height:1.3}
+  
+  main{padding:14px}
+  .hero{background:linear-gradient(135deg,#1a2347,#2a1d5e);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .hero small{color:var(--muted);font-size:12px}
+  .hero b{display:block;font-size:20px;margin:2px 0 10px}
+  .pb{height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+  .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,var(--orange));transition:width .8s}
+  .ms{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .ms.ok{opacity:.65}
+  .ms .ico{width:40px;height:40px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;color:var(--orange2);flex:none}
+  .ms .md{flex:1;min-width:0}
+  .ms .md b{display:block;font-size:14px}
+  .ms .md small{color:var(--muted);font-size:12px;line-height:1.4}
+  .ms .pt{color:var(--orange2);font-weight:800;font-size:13px;white-space:nowrap;text-align:right}
+  .go{border:0;border-radius:8px;padding:9px 12px;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;white-space:nowrap;text-decoration:none;display:inline-block}
+  .go.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .go:disabled{opacity:.6}
+  .ms .rt{display:grid;gap:6px;justify-items:end}
+  .done{color:var(--green);font-weight:800;font-size:13px}
+  .bonus{border-color:rgba(255,138,31,.45);background:linear-gradient(135deg,#1a2040,#2a1a30)}
+  .adbox{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:14px;min-height:96px}
+  .adbox small{display:block;text-align:center;color:var(--muted);font-size:11px;margin-bottom:6px;letter-spacing:.8px;text-transform:uppercase}
+  .info{font-size:11.5px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.6}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  .me-card{background:linear-gradient(135deg,#1a2347,#2a1d5e);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+  .me-card small{color:var(--muted);font-size:12px;display:block}
+  .me-card b{font-size:26px;color:var(--orange2)}
+  .rk{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .rrow{display:flex;align-items:center;gap:11px;padding:10px 13px;border-top:1px solid var(--line)}
+  .rrow:first-child{border-top:0}
+  .rrow.me{background:rgba(255,138,31,.13)}
+  .rg{width:28px;height:28px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:none}
+  .rrow:nth-child(1) .rg{background:#eab308;color:#2a1a00}
+  .rrow:nth-child(2) .rg{background:#cbd5e1;color:#1e293b}
+  .rrow:nth-child(3) .rg{background:#c2763a;color:#2a1200}
+  .av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--panel2);flex:none;display:grid;place-items:center;font-weight:800;color:var(--orange2);font-size:13px;border:1px solid var(--line)}
+  .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pt{font-weight:800;color:var(--orange2);font-size:13px;white-space:nowrap}
+  .empty{text-align:center;color:var(--muted);padding:34px 18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.5 5h-5L8 11z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8c-2 0-4-1-4-3s3-2 4 3zm0 0c2 0 4-1 4-3s-3-2-4 3z"/></symbol>
+</svg>
+<header>
+  <div class="bar">
+    <a class="back" href="index.html" aria-label="Retour à l'accueil"><svg class="i"><use href="#i-back"/></svg></a>
+    <div class="ttl"><b>Classement des Boss</b><small>Les joueurs avec le plus de points</small></div>
+    <div class="bal"><span>Solde</span><b id="bal">… pts</b></div>
+  </div>
+</header>
+<div class="wrap"><main>
+  <div class="me-card"><div><small>Ton rang</small><b id="rang">—</b></div><div style="text-align:right"><small>Tes points</small><b id="pts">—</b></div></div>
+  <div class="rk" id="list"><div class="empty">Chargement…</div></div>
+  <div class="adbox" id="adbox"><small>Publicité</small><div id="adslot"></div></div>
+  <p class="info">Le classement se base sur le nombre de points de chaque joueur. Il change en temps réel.</p>
+</main></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const sb = supabase.createClient(BW.url, BW.key);
+  const fmt = n => Math.round(n).toLocaleString("fr-FR") + " pts";
+  const mk = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
+  function avatar(photo, nom){
+    if(photo && /^https:\/\//.test(photo)){
+      const im = document.createElement("img"); im.className = "av"; im.alt = ""; im.loading = "lazy"; im.src = photo;
+      im.onerror = () => im.replaceWith(mk("span", "av", nom.charAt(0).toUpperCase()));
+      return im;
+    }
+    return mk("span", "av", nom.charAt(0).toUpperCase());
+  }
+  (function pubAdsterra(){
+    const box = $("adbox"), src = BW.adSrc, id = BW.adId;
+    if(!src || !id || !/^(https:)?\/\//.test(src)){ box.style.display = "none"; return; }
+    const c = document.createElement("div"); c.id = id; $("adslot").appendChild(c);
+    const sc = document.createElement("script"); sc.async = true; sc.setAttribute("data-cfasync", "false"); sc.src = src; $("adslot").appendChild(sc);
+  })();
+  (async function init(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(!session){ location.replace("connexion.html"); return; }
+    const { data, error } = await sb.rpc("classement_general", { p_limite: 50 });
+    if(error || !data){ $("list").textContent = ""; $("list").appendChild(mk("div", "empty", "Connexion impossible. Vérifie ta connexion.")); return; }
+    if(data.moi){ $("rang").textContent = "#" + data.moi.rang + " / " + data.total; $("pts").textContent = fmt(data.moi.points); $("bal").textContent = fmt(data.moi.points); }
+    const box = $("list"); box.textContent = "";
+    if(!data.top.length){ box.appendChild(mk("div", "empty", "Aucun joueur pour le moment.")); return; }
+    data.top.forEach(r => {
+      const row = mk("div", "rrow" + (r.moi ? " me" : ""));
+      row.appendChild(mk("div", "rg", String(r.rang)));
+      row.appendChild(avatar(r.photo, r.pseudo));
+      row.appendChild(mk("div", "nm", r.pseudo + (r.moi ? " (toi)" : "")));
+      row.appendChild(mk("div", "pt", fmt(r.points)));
+      box.appendChild(row);
+    });
+  })();
+</script>
+</body>
+</html>
