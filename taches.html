@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Tâches sponsorisées</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="coin.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px}
+  main{padding:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:8px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .price{font-size:30px;font-weight:900;color:var(--orange2)}
+  .go{display:block;width:100%;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;text-align:center;text-decoration:none}
+  .go:disabled{opacity:.55}
+  .go.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .op{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center;font-weight:800;font-size:13px;cursor:pointer;color:var(--text)}
+  .op.on{border-color:var(--orange);color:var(--orange2)}
+  .num{background:#0d1630;border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:19px;font-weight:900;letter-spacing:1px;margin:8px 0}
+  input{width:100%;background:#0d1630;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;margin:8px 0 12px}
+  .st{border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:12px}
+  .st.wait{background:rgba(255,176,77,.1);border:1px solid rgba(255,176,77,.35);color:var(--orange2)}
+  .st.ko{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.4);color:#fca5a5}
+  .st.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}
+  ol{padding-left:18px;color:var(--muted);font-size:13px;line-height:1.8}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;transition:transform .35s;font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  .hide{display:none!important}
+  .row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .sm{display:flex;gap:6px}
+  .row .sm button{border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font:inherit;font-size:12px}
+  .yes{background:var(--green);color:#04210f}.no{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html">‹</a><b>Tâches sponsorisées</b></div></header>
+<main class="wrap">
+
+  <div class="card"><h2 style="display:flex;align-items:center;gap:10px"><img src="bscoin.png" alt="" width="28" height="28" style="border-radius:50%">Gagne des BS COIN</h2><p class="muted">Fais la tâche d'un partenaire, envoie ta preuve, et reçois des BS COIN une fois la tâche vérifiée. N'utilise pas de faux comptes : une preuve fausse est refusée.</p></div>
+  <div id="liste"></div>
+  <a class="go ghost" href="portefeuille.html">Mon portefeuille BS COIN</a>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  let tt;
+  function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2800); }
+  const ST = { en_attente:"⏳ En cours de vérification", valide:"✅ Validée · BS COIN reçus", refuse:"❌ Refusée" };
+  function safeLink(u){ return /^https?:\/\//i.test(u) ? u : null; }
+  function card(t){
+    const c = document.createElement("div"); c.className = "card";
+    const h = document.createElement("h2"); h.append(document.createTextNode(t.titre + " · "), coinEl(t.recompense + " BS COIN", 20)); c.appendChild(h);
+    const p = document.createElement("div"); p.className = "muted"; p.textContent = "Partenaire : " + t.partenaire + " · " + t.restantes + " place(s)"; c.appendChild(p);
+    const d = document.createElement("p"); d.className = "muted"; d.style.margin = "8px 0"; d.textContent = t.consigne; c.appendChild(d);
+    const l = t.lien && safeLink(t.lien);
+    if(l){ const a = document.createElement("a"); a.className = "go ghost"; a.href = l; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Ouvrir le lien"; a.style.marginBottom = "8px"; c.appendChild(a); }
+    if(t.mon_statut){ const s = document.createElement("div"); s.className = "st " + (t.mon_statut==="valide"?"ok":t.mon_statut==="refuse"?"ko":"wait"); s.textContent = ST[t.mon_statut]; c.appendChild(s); }
+    else if(t.restantes <= 0){ const s = document.createElement("div"); s.className = "muted"; s.textContent = "Complet"; c.appendChild(s); }
+    else {
+      const i = document.createElement("input"); i.maxLength = 200; i.placeholder = t.preuve; c.appendChild(i);
+      const b = document.createElement("button"); b.className = "go"; b.textContent = "Envoyer ma preuve";
+      b.onclick = async () => {
+        b.disabled = true;
+        const { data, error } = await sb.rpc("tache_soumettre", { p_id: t.id, p_preuve: i.value });
+        b.disabled = false;
+        if(error || !data){ toast("Connexion impossible"); return; }
+        if(data.erreur){ if(data.erreur !== "abonnement") toast({preuve:"Entre ta preuve", deja:"Déjà envoyée", complet:"Plus de places", introuvable:"Tâche terminée"}[data.erreur] || "Refusé"); charger(); return; }
+        toast("Preuve envoyée ✔"); charger();
+      };
+      c.appendChild(b);
+    }
+    return c;
+  }
+  async function charger(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("taches_liste");
+    const L = $("liste"); L.textContent = "";
+    if(!data || !data.liste.length){ const p = document.createElement("div"); p.className = "card muted"; p.textContent = "Aucune tâche pour le moment. Reviens bientôt !"; L.appendChild(p); return; }
+    data.liste.forEach(t => L.appendChild(card(t)));
+  }
+  charger();
+</script>
+</body></html>
