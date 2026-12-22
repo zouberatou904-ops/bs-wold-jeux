@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Pile ou face</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px;flex:1}
+  .pts{font-weight:900;color:var(--orange2)}
+  main{padding:14px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 16px;margin-bottom:12px;text-align:center}
+  .stage{perspective:700px;height:170px;display:grid;place-items:center;margin:6px 0 4px}
+  .coin{width:130px;height:130px;position:relative;transform-style:preserve-3d;transition:transform 1.9s cubic-bezier(.2,.7,.2,1)}
+  .coin div{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:15px;font-weight:900;color:#4a2300;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc24a 45%,#e08a14);border:6px solid #f5a623;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 12px 24px rgba(0,0,0,.45);text-align:center;line-height:1.1}
+  .coin div span{display:block;font-size:44px;margin-bottom:2px}
+  .coin .b{transform:rotateY(180deg)}
+  .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .mises{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
+  .opt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 4px;font:inherit;font-weight:800;color:var(--text);cursor:pointer}
+  .opt.on{border-color:var(--orange);color:var(--orange2);box-shadow:0 0 14px -4px var(--orange)}
+  .go{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00}
+  .go:disabled{opacity:.5}
+  .res{min-height:44px;font-size:20px;font-weight:900;margin-top:12px}
+  .res.ok{color:#86efac}.res.ko{color:#fca5a5}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;transition:transform .35s;font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html" aria-label="Retour">‹</a><b>Pile ou face</b><span class="pts" id="pts">–</span></div></header>
+<main class="wrap">
+  <div class="card">
+    <div class="stage"><div class="coin" id="coin"><div class="a"><span>🦅</span>PILE</div><div class="b"><span>👑</span>FACE</div></div></div>
+    <div class="res" id="res" aria-live="polite">Choisis ton côté et ta mise</div>
+    <p class="muted" style="margin-top:6px">Il te reste <b id="rest">–</b> partie(s) aujourd'hui</p>
+  </div>
+  <div class="card">
+    <div class="muted" style="margin-bottom:8px">Ton côté</div>
+    <div class="choix"><button class="opt on" data-c="pile">🦅 Pile</button><button class="opt" data-c="face">👑 Face</button></div>
+    <div class="muted">Ta mise (points)</div>
+    <div class="mises"><button class="opt" data-m="10">10</button><button class="opt on" data-m="20">20</button><button class="opt" data-m="50">50</button><button class="opt" data-m="100">100</button></div>
+    <button class="go" id="jouer">Lancer la pièce</button>
+    <p class="muted" style="margin-top:10px">Tu gagnes ta mise, ou tu la perds : une chance sur deux. Tes gains et tes pertes comptent dans le classement de la semaine.</p>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  let choix = "pile", mise = 20, rot = 0, tt;
+  function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2800); }
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { choix = b.dataset.c; document.querySelectorAll("[data-c]").forEach(x => x.classList.toggle("on", x === b)); });
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mise = +b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b)); });
+  async function etat(){
+    const { data:{ session } } = await sb.auth.getSession(); if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("pileface_etat"); if(!data || data.erreur) return;
+    $("pts").textContent = data.points.toLocaleString("fr-FR") + " pts"; $("rest").textContent = data.restantes;
+  }
+  const E = { limite:"Tu as joué tes 5 parties du jour, reviens demain", points:"Tu n'as pas assez de points pour cette mise", choix:"Choix invalide" };
+  $("jouer").onclick = async () => {
+    $("jouer").disabled = true; $("res").className = "res"; $("res").textContent = "…";
+    const { data, error } = await sb.rpc("pileface_jouer", { p_choix: choix, p_mise: mise });
+    if(error || !data || data.erreur){
+      $("jouer").disabled = false; $("res").textContent = "Choisis ton côté et ta mise";
+      if(error || !data) toast("Connexion impossible, réessaie"); else if(data.erreur !== "abonnement") toast(E[data.erreur] || "Impossible");
+      return;
+    }
+    const coin = $("coin");
+    rot += 1800; const cible = Math.ceil(rot / 360) * 360 + (data.resultat === "pile" ? 0 : 180); rot = cible;
+    coin.style.transform = "rotateY(" + cible + "deg)";
+    setTimeout(() => {
+      $("res").className = "res " + (data.gagne ? "ok" : "ko");
+      $("res").textContent = (data.resultat === "pile" ? "Pile ! " : "Face ! ") + (data.gagne ? "+" + mise + " points" : "−" + mise + " points");
+      $("pts").textContent = data.points.toLocaleString("fr-FR") + " pts"; $("rest").textContent = data.restantes;
+      $("jouer").disabled = data.restantes <= 0;
+    }, 2000);
+  };
+  etat();
+</script>
+</body></html>
