@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Centre d'aide</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px}
+  main{padding:14px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .hero{text-align:center;border-radius:16px;padding:20px 16px;margin-bottom:12px;border:1px solid var(--line);background:radial-gradient(circle at 50% 0%,#1b2a55,var(--panel) 75%)}
+  .hero .big{font-size:42px}
+  .hero h1{font-size:18px;margin:6px 0 4px}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+  summary{list-style:none;cursor:pointer;padding:14px 40px 14px 14px;font-weight:700;position:relative;line-height:1.4}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--orange2);transition:transform .2s}
+  details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+  details[open]{border-color:rgba(255,138,31,.4)}
+  details p{padding:0 14px 14px;color:#c4cde4;line-height:1.65;font-size:13.5px}
+  .wa{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;border-radius:14px;padding:15px;font-weight:800;font-size:15px;text-decoration:none;color:#06260f;background:linear-gradient(90deg,#4ade80,#22c55e)}
+  .wa.off{display:none}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html" aria-label="Retour">‹</a><b>Centre d'aide</b></div></header>
+<main class="wrap">
+  <div class="hero"><div class="big">💬</div><h1>Comment pouvons-nous t'aider ?</h1><p class="muted">Trouve ta réponse ci-dessous. Sinon, écris-nous.</p></div>
+  <div id="faq"></div>
+  <a class="wa off" id="wa" href="#" target="_blank" rel="noopener">💬 Nous écrire sur WhatsApp</a>
+</main>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  (async () => {
+    const { data:{ session } } = await sb.auth.getSession(); if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("faq_liste"); if(!data || data.erreur) return;
+    const F = document.getElementById("faq");
+    data.liste.forEach(x => {
+      const d = document.createElement("details"), s = document.createElement("summary"), p = document.createElement("p");
+      s.textContent = x.question; p.textContent = x.reponse; d.append(s, p); F.appendChild(d);
+    });
+    if(data.whatsapp){
+      const a = document.getElementById("wa");
+      a.href = "https://wa.me/" + data.whatsapp + "?text=" + encodeURIComponent("Bonjour, j'ai besoin d'aide sur BS WOLD Jeux. Mon email : " + (session.user.email || ""));
+      a.classList.remove("off");
+    }
+  })();
+</script>
+</body></html>
