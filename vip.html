@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · VIP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<script src="coin.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--gold:#ffd166}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px}
+  main{padding:14px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:6px}
+  .hero{text-align:center;padding:24px 16px;border:1px solid rgba(255,209,102,.35);background:radial-gradient(circle at 50% 0%,#4a3510,var(--panel) 72%)}
+  .hero .crown{font-size:58px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,209,102,.6))}
+  .hero h1{font-size:24px;margin:8px 0 4px;color:var(--gold)}
+  .perks{list-style:none;margin-top:8px}
+  .perks li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);line-height:1.5}
+  .perks li:first-child{border-top:0}
+  .perks span{font-size:24px}
+  .prix{font-size:30px;font-weight:900;color:var(--gold);text-align:center;margin:6px 0}
+  .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .op{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 4px;text-align:center;font-weight:800;cursor:pointer}
+  .op.on{border-color:var(--gold);color:var(--gold)}
+  .num{background:#0d1630;border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:22px;font-weight:900;letter-spacing:1.5px;margin:8px 0}
+  input{width:100%;background:#0d1630;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;margin:10px 0}
+  .go{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(90deg,#ffe08a,#ffb04d);color:#2a1700}
+  .go:disabled{opacity:.5}
+  .st{border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:12px;background:rgba(255,176,77,.1);border:1px solid rgba(255,176,77,.35);color:var(--orange2)}
+  .st.ko{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.4);color:#fca5a5}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;transition:transform .35s;font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html" aria-label="Retour">‹</a><b>Membre VIP</b></div></header>
+<main class="wrap">
+  <div class="card hero">
+    <div class="crown">👑</div>
+    <h1 id="htitre">Deviens VIP</h1>
+    <p class="muted" id="hsous">Plus de points chaque jour, un cadeau de bienvenue et le badge VIP.</p>
+  </div>
+
+  <div class="card hide" id="vipok">
+    <h2>Mission VIP du jour</h2>
+    <p class="muted">Récupère ton bonus de <b id="bn">50</b> points, une fois par jour.</p>
+    <button class="go" id="bonus" style="margin-top:12px">Récupérer mon bonus</button>
+  </div>
+
+  <div class="card">
+    <h2>Ce que tu reçois</h2>
+    <ul class="perks">
+      <li><span>🎁</span><div><b id="cad">1000</b> points de bienvenue, la première fois.</div></li>
+      <li><span>⭐</span><div>Une mission VIP chaque jour : <b id="bn2">50</b> points à récupérer.</div></li>
+      <li><span>👑</span><div>Le badge VIP, avec l'explosion à son déblocage.</div></li>
+    </ul>
+    <p class="muted" style="margin-top:8px">Le VIP ne donne pas plus de chances de gagner de l'argent : ses points ne comptent ni dans le classement de la semaine, ni dans ton niveau.</p>
+  </div>
+
+  <div class="hide" id="nabo"><div class="st">Le VIP est réservé aux abonnés. Active d'abord ton compte.</div><a class="go" href="abonnement.html" style="text-align:center;text-decoration:none">S'abonner</a></div>
+
+  <div id="pay">
+    <div class="st hide" id="stwait">⏳ Ta demande est en cours de vérification. Ton VIP sera activé dès que le paiement est confirmé.</div>
+    <div class="st ko hide" id="stko">❌ Ta dernière demande a été refusée (paiement introuvable). Vérifie le numéro de transaction et réessaie.</div>
+    <div id="form">
+      <div class="card">
+        <h2 id="ptitre">1. Envoie ton paiement par Mobile Money</h2>
+        <div class="prix"><span id="prix">1000</span> F <span class="muted">pour <span id="duree">30</span> jours</span></div>
+        <div class="ops" id="ops"></div>
+        <div class="muted">Envoie le montant exact au numéro :</div>
+        <div class="num" id="num">–</div>
+        <div class="muted" id="nomc"></div>
+      </div>
+      <div class="card">
+        <h2>2. Entre le numéro de transaction</h2>
+        <p class="muted">Tu le trouves dans le SMS de confirmation.</p>
+        <input id="tx" maxlength="40" placeholder="Ex : MP2412XXXXXXXX" autocomplete="off">
+        <button class="go" id="send">Envoyer ma demande</button>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  let op = "MTN", nums = {}, tt, vipActif = false;
+  function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2800); }
+  function drawOps(){
+    $("ops").textContent = "";
+    ["MTN","Moov","Celtiis"].forEach(o => {
+      const d = document.createElement("div"); d.className = "op" + (o === op ? " on" : ""); d.textContent = o;
+      d.onclick = () => { op = o; drawOps(); }; $("ops").appendChild(d);
+    });
+    $("num").textContent = nums[op] || "–";
+  }
+  async function charger(){
+    const { data:{ session } } = await sb.auth.getSession(); if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("vip_etat"); if(!data || data.erreur) return;
+    $("prix").textContent = data.prix; $("duree").textContent = data.duree >= 3650 ? "toujours" : data.duree;
+    if(data.duree >= 3650) $("duree").parentNode.textContent = "à vie";
+    $("cad").textContent = data.cadeau; $("bn").textContent = $("bn2").textContent = data.bonus;
+    nums = data.numeros || {}; $("nomc").textContent = data.nom_compte ? "Au nom de : " + data.nom_compte : ""; drawOps();
+    vipActif = data.vip;
+    $("vipok").classList.toggle("hide", !data.vip);
+    $("bonus").disabled = data.bonus_pris; $("bonus").textContent = data.bonus_pris ? "Bonus du jour déjà récupéré ✔" : "Récupérer mon bonus";
+    if(data.vip){ $("htitre").textContent = "Tu es VIP"; $("hsous").textContent = "Il te reste " + data.jours_restants + " jour(s) de VIP."; $("ptitre").textContent = "Prolonger mon VIP"; }
+    else { $("htitre").textContent = "Deviens VIP"; }
+    $("nabo").classList.toggle("hide", data.abonne); $("pay").classList.toggle("hide", !data.abonne);
+    const st = data.demande && data.demande.statut;
+    $("stwait").classList.toggle("hide", st !== "en_attente"); $("stko").classList.toggle("hide", st !== "refuse");
+    $("form").classList.toggle("hide", st === "en_attente");
+  }
+  $("bonus").onclick = async () => {
+    $("bonus").disabled = true;
+    const { data, error } = await sb.rpc("vip_bonus_reclamer");
+    if(error || !data){ $("bonus").disabled = false; toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ toast(data.erreur === "deja" ? "Déjà récupéré aujourd'hui" : "Réservé aux membres VIP"); charger(); return; }
+    toast("+" + data.gain + " points ✔"); charger();
+  };
+  const E = { transaction:"Numéro de transaction invalide", operateur:"Choisis un opérateur", deja_en_attente:"Une demande est déjà en cours", transaction_utilisee:"Ce numéro de transaction est déjà utilisé", trop_essais:"Trop d'essais, réessaie demain" };
+  $("send").onclick = async () => {
+    $("send").disabled = true;
+    const { data, error } = await sb.rpc("vip_demander", { p_operateur: op, p_txid: $("tx").value });
+    $("send").disabled = false;
+    if(error || !data){ toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ toast(E[data.erreur] || "Demande refusée"); if(data.erreur !== "transaction") charger(); return; }
+    toast("Demande envoyée ✔"); $("tx").value = ""; charger();
+  };
+  charger();
+  setInterval(() => { if(!document.hidden) charger(); }, 20000);
+</script>
+</body></html>
