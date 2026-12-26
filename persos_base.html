@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1efe9">
+<title>BS WOLD Jeux · Unités de base</title>
+<style>
+  :root{--bg:#f1efe9;--card:#e9e6df;--line:#cfcabf;--ink:#26211c;--muted:#6f685d}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px 40px}
+  h1{font-size:28px;letter-spacing:-.5px;font-weight:900}
+  .sub{color:var(--muted);margin:4px 0 14px;font-size:14px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:1100px}
+  @media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1100px){.grid{grid-template-columns:repeat(6,1fr);max-width:none}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .card h2{font-size:17px;text-align:center;padding:12px 6px 0;letter-spacing:.3px}
+  .card .r{text-align:center;color:var(--muted);font-size:12px;margin-bottom:2px}
+  canvas{display:block;width:100%;height:auto}
+  .st{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#e2dfd7;text-align:center;font-size:11px;color:var(--muted);padding:8px 0 6px}
+  .st b{display:block;font-size:17px;color:var(--ink);margin-top:2px}
+  .cost{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid var(--line);font-weight:800;font-size:13px}
+  .cost span{background:#d8d3c6;border-radius:8px;padding:5px 10px}
+  .note{padding:8px 10px 12px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid var(--line);background:#f7f5f0}
+</style>
+</head>
+<body>
+<h1>UNITÉS DE BASE</h1>
+<p class="sub">Stickmen naturels · version simple, faible, gratuite. Touche un état pour les voir bouger.</p>
+<div class="bar" id="etat"></div>
+<div class="bar" id="eq"></div>
+<div class="grid" id="grid"></div>
+<script src="persos.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let etat = "repos", band = null;
+  [["repos","Repos"],["marche","Marche"],["attaque","Attaque"]].forEach(([k,l]) => {
+    const b = document.createElement("button"); b.className = "chip" + (k === etat ? " on" : ""); b.textContent = l; b.type = "button";
+    b.onclick = () => { etat = k; [...$("etat").children].forEach(x => x.classList.toggle("on", x === b)); }; $("etat").appendChild(b);
+  });
+  [[null,"Sans couleur d'équipe"],["#ff8a1f","Lions (orange)"],["#4f8bff","Aigles (bleu)"]].forEach(([c,l], i) => {
+    const b = document.createElement("button"); b.className = "chip" + (i === 0 ? " on" : ""); b.textContent = l; b.type = "button";
+    b.onclick = () => { band = c; [...$("eq").children].forEach(x => x.classList.toggle("on", x === b)); }; $("eq").appendChild(b);
+  });
+  const cvs = [];
+  Persos.ORDRE.forEach((k, i) => {
+    const d = Persos.KINDS[k], card = document.createElement("div"); card.className = "card";
+    const h = document.createElement("h2"); h.textContent = (i + 1) + ". " + d.nom.toUpperCase();
+    const r = document.createElement("div"); r.className = "r"; r.textContent = d.role;
+    const cv = document.createElement("canvas"); cv.width = 440; cv.height = 520;
+    const st = document.createElement("div"); st.className = "st";
+    [["ATQ", d.atq], ["DÉF", d.def], ["VIT", d.vit], ["PV", d.pv]].forEach(([a, v]) => { const x = document.createElement("div"); x.textContent = a; const b = document.createElement("b"); b.textContent = v; x.appendChild(b); st.appendChild(x); });
+    const co = document.createElement("div"); co.className = "cost"; co.append("COÛT"); const sp = document.createElement("span"); sp.textContent = "GRATUIT"; co.appendChild(sp);
+    const n = document.createElement("div"); n.className = "note"; n.textContent = d.note;
+    card.append(h, r, cv, st, co, n); $("grid").appendChild(card); cvs.push([k, cv]);
+  });
+  function loop(ms){
+    const t = ms / 1000;
+    cvs.forEach(([k, cv]) => {
+      const c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+      const g = c.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, "#ece9e2"); g.addColorStop(1, "#e2dfd7"); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+      let x = (etat === "attaque" ? 150 : 220) + (etat === "marche" ? Math.sin(t * .6) * 70 : 0);
+      Persos.draw(c, k, { x, y: 450, s: 2.45, t, state: etat, face: etat === "marche" ? (Math.cos(t * .6) >= 0 ? 1 : -1) : 1, band });
+      if(k === "paysan"){ c.fillStyle = "#8a6c4d"; c.strokeStyle = "#26211c"; c.lineWidth = 3; c.beginPath(); c.moveTo(50, 450); c.quadraticCurveTo(30, 420, 60, 395); c.quadraticCurveTo(80, 390, 95, 410); c.quadraticCurveTo(110, 430, 100, 450); c.closePath(); c.fill(); c.stroke(); }
+    });
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
