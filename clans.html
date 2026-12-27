@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>BS WOLD Jeux · Clans</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="abo.js"></script>
+<script src="badges.js"></script>
+<script src="coin.js"></script>
+<style>
+  :root{--bg:#0a1020;--panel:#111a30;--panel2:#17233f;--line:rgba(255,255,255,.08);--text:#e8ecf6;--muted:#8a97b5;--orange:#ff8a1f;--orange2:#ffb04d;--gold:#ffd166}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;padding-bottom:40px}
+  .wrap{max-width:520px;margin:0 auto}
+  header{background:linear-gradient(180deg,#0d1630,#0a1020);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:520px;margin:0 auto}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:18px}
+  .bar b{font-size:16px}
+  main{padding:14px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:8px}
+  .lot{border-radius:14px;padding:12px 14px;margin-bottom:12px;background:rgba(255,209,102,.09);border:1px solid rgba(255,209,102,.4);color:var(--gold);font-weight:700;line-height:1.5}
+  .mine{text-align:center;background:radial-gradient(circle at 50% 0%,#1b2a55,var(--panel) 75%)}
+  .mine .em{font-size:50px;line-height:1}
+  .mine h1{font-size:22px;margin:6px 0 2px}
+  .tag{display:inline-block;font-weight:900;font-size:12px;color:#1a0b00;background:linear-gradient(90deg,var(--orange2),var(--orange));border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+  .big{font-size:28px;font-weight:900;color:var(--orange2);margin-top:8px}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .rk{width:26px;text-align:center;font-weight:900;color:var(--muted)}
+  .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .nm small{display:block;color:var(--muted);font-size:12px}
+  .row.me{background:rgba(255,138,31,.08);border-radius:10px;padding-left:8px;padding-right:8px}
+  .btn{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.red{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+  .btn:disabled{opacity:.5}
+  .go{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(90deg,var(--orange2),var(--orange));color:#1a0b00;margin-top:10px}
+  input{width:100%;background:#0d1630;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;margin-top:8px}
+  .ems{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+  .ems button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 0;font-size:22px;cursor:pointer}
+  .ems button.on{border-color:var(--orange);box-shadow:0 0 12px -3px var(--orange)}
+  .war{background:radial-gradient(circle at 80% 0%,rgba(255,138,31,.28),var(--panel) 70%);border-color:rgba(255,138,31,.45)}
+  .war h2{font-size:17px}
+  .lots{display:flex;gap:8px;margin:10px 0}
+  .lots div{flex:1;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 2px;font-size:12px;color:var(--muted)}
+  .lots b{display:block;font-size:16px;color:var(--gold)}
+  a.go{text-decoration:none;text-align:center}
+  .invite{border-color:rgba(159,224,255,.5);background:rgba(159,224,255,.07)}
+  .lien{word-break:break-all;font-size:13px;background:#0d1630;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;color:#9fe0ff}
+  .warn{color:#fca5a5}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:60;background:#fff;color:#0a1020;font-weight:800;padding:11px 18px;border-radius:9px;transition:transform .35s;font-size:13px;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="back" href="index.html" aria-label="Retour">‹</a><b>Clans</b></div></header>
+<main class="wrap">
+  <div class="card invite hide" id="inv"><h2 id="invt"></h2><p class="muted" id="invs"></p><button class="go" id="invgo">Rejoindre ce clan</button></div>
+  <div class="card war" id="war">
+    <h2>⚔️ Guerre de clans</h2>
+    <p class="muted">Chaque joueur joue au tir (30 secondes). Son meilleur score de la semaine compte. Le clan gagne avec les <b>5 meilleurs scores</b> additionnés. Les points gagnés sont partagés entre ses joueurs et comptent dans le classement des joueurs.</p>
+    <div class="lots" id="lots"></div>
+    <p class="muted hide" id="warmin"></p>
+    <a class="go hide" id="play" href="tir.html">⚔️ Jouer la guerre</a>
+    <a class="btn ghost hide" id="train" href="tir.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">S'entraîner</a>
+    <p class="muted" id="essais" style="margin-top:8px"></p>
+  </div>
+  <div class="card hide" id="dernier"><h2>🏆 Dernière guerre</h2><div id="dpod"></div><p class="muted" id="dgain"></p></div>
+  <div class="lot hide" id="lot"></div>
+
+  <div class="card mine hide" id="mien">
+    <div class="em" id="mem">🦁</div>
+    <h1><span id="mnom"></span><span class="tag" id="mtag"></span></h1>
+    <div class="muted" id="mdesc"></div>
+    <div class="big"><span id="mscore">0</span> pts</div>
+    <div class="muted">Place n°<b id="mrang">–</b> cette semaine</div>
+  </div>
+  <div class="card hide" id="mmem"><h2>Membres</h2><div id="mlist"></div>
+    <p class="muted" style="margin-top:8px">Le score du clan, c'est l'addition des 5 meilleurs scores de tir de la semaine.</p>
+    <button class="btn red" id="quit" style="margin-top:12px;width:100%">Quitter le clan</button></div>
+
+  <div class="card invite hide" id="mkinv"><h2>Invite des amis dans ton clan</h2>
+    <p class="muted">Plus ton clan est nombreux et actif, plus il a de chances de gagner. Un ami déjà abonné peut rejoindre directement. Un nouvel ami doit d'abord s'abonner (500 F), puis il entre dans ton clan.</p>
+    <div class="lien" id="lien">–</div>
+    <button class="go" id="cp">Copier le lien</button>
+    <button class="btn ghost" id="wa" style="width:100%;margin-top:8px">Envoyer sur WhatsApp</button></div>
+
+  <div class="card hide" id="creer">
+    <h2>Créer mon clan</h2>
+    <p class="muted">C'est gratuit. Tu en seras le chef. 30 membres au maximum.</p>
+    <input id="cn" maxlength="20" placeholder="Nom du clan (3 à 20 caractères)" autocomplete="off">
+    <input id="ct" maxlength="4" placeholder="Sigle (2 à 4 lettres, ex : LION)" autocapitalize="characters" autocomplete="off">
+    <div class="ems" id="ems"></div>
+    <input id="cd" maxlength="120" placeholder="Une phrase pour présenter ton clan (facultatif)" autocomplete="off">
+    <button class="go" id="cgo">Créer mon clan</button>
+  </div>
+
+  <div class="card"><h2>Classement des clans de la semaine</h2><div id="top"></div>
+    <p class="muted" id="fin" style="margin-top:8px"></p></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const sb = supabase.createClient(BW.url, BW.key);
+  const $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x !== undefined) e.textContent = x; return e; };
+  let tt, emoji = "🦁", dansClan = false, monLien = "", monClan = null, invite = null;
+  const BSWOLD = "https://bs-wold.vercel.app/";
+  const fmt = n => Number(n).toLocaleString("fr-FR");
+  function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),3000); }
+  ["🦅","🐺","🦁","🐯","🔥","⚡","🐉","🦂","🚀","👑","🛡️","⭐"].forEach(e => {
+    const b = el("button", e === emoji ? "on" : "", e); b.type = "button";
+    b.onclick = () => { emoji = e; [...$("ems").children].forEach(x => x.classList.toggle("on", x === b)); }; $("ems").appendChild(b);
+  });
+  const E = { deja_clan:"Tu es déjà dans un clan", nom:"Nom : 3 à 20 lettres ou chiffres", tag:"Sigle : 2 à 4 lettres ou chiffres", emoji:"Choisis une icône", descr:"Présentation trop longue", attente:"Tu as quitté un clan il y a moins de 24 h, reviens demain", nom_pris:"Ce nom est déjà pris", complet:"Ce clan est complet (30 membres)", introuvable:"Introuvable" };
+  async function charger(){
+    const { data:{ session } } = await sb.auth.getSession(); if(!session){ location.replace("connexion.html"); return; }
+    const { data } = await sb.rpc("clans_etat"); if(!data || data.erreur) return;
+    $("lot").classList.toggle("hide", !data.lot); if(data.lot) $("lot").textContent = "🎁 Lot en plus pour le clan gagnant : " + data.lot;
+    const m = data.mien; dansClan = !!m; monClan = m;
+    // guerre
+    const L3 = $("lots"); L3.textContent = ""; ["1er","2e","3e"].forEach((n, i) => { const d = el("div", null, n + " clan"); d.prepend(el("b", null, fmt(data.lots[i]) + " pts")); L3.appendChild(d); });
+    const wm = $("warmin"); wm.classList.remove("hide"); wm.textContent = "Pour recevoir son lot, un clan doit avoir au moins " + data.min + " joueurs qui ont joué cette semaine.";
+    $("play").classList.toggle("hide", !m || data.essais <= 0); $("train").classList.toggle("hide", false);
+    $("essais").textContent = !m ? "Rejoins un clan pour jouer la guerre. Tu peux déjà t'entraîner." : data.essais > 0 ? "Il te reste " + data.essais + " essai(s) aujourd'hui (sur " + data.essais_max + ")." : "Plus d'essais aujourd'hui, reviens demain.";
+    if(m && m.actifs < data.min) wm.classList.add("warn"); else wm.classList.remove("warn");
+    const dd = data.dernier; $("dernier").classList.toggle("hide", !dd);
+    if(dd){ const P = $("dpod"); P.textContent = ""; dd.podium.forEach(p => { const r = el("div", "row"); r.appendChild(el("div", "rk", ["🥇","🥈","🥉"][p.rang - 1])); const n = el("div", "nm", p.emoji + " " + p.nom + " [" + p.tag + "]"); n.appendChild(el("small", null, fmt(p.score) + " pts de tir")); r.appendChild(n); P.appendChild(r); });
+      $("dgain").textContent = dd.mon_gain > 0 ? "🎉 Tu as reçu " + fmt(dd.mon_gain) + " points grâce à la victoire de ton clan." : ""; }
+    $("mkinv").classList.toggle("hide", !m); majLien();
+    $("mien").classList.toggle("hide", !m); $("mmem").classList.toggle("hide", !m); $("creer").classList.toggle("hide", !!m);
+    if(m){
+      $("mem").textContent = m.emoji; $("mnom").textContent = m.nom; $("mtag").textContent = m.tag; $("mdesc").textContent = m.descr || "";
+      $("mscore").textContent = m.score.toLocaleString("fr-FR"); $("mrang").textContent = m.rang;
+      const L = $("mlist"); L.textContent = "";
+      m.membres.forEach((x, i) => {
+        const r = el("div", "row" + (x.moi ? " me" : "")); r.appendChild(el("div", "rk", String(i + 1)));
+        const n = el("div", "nm", (x.pseudo || "Boss") + (x.chef ? " 👑" : "") + (x.moi ? " (toi)" : "")); n.appendChild(el("small", null, x.points > 0 ? "meilleur tir : " + fmt(x.points) + " pts" : "n'a pas encore joué")); r.appendChild(n);
+        if(m.chef && !x.moi){ const b = el("button", "btn ghost", "Exclure"); b.type = "button";
+          b.onclick = async () => { if(!confirm("Exclure " + (x.pseudo || "ce joueur") + " du clan ?")) return; await sb.rpc("clan_exclure", { p_user: x.id }); charger(); }; r.appendChild(b); }
+        L.appendChild(r);
+      });
+    }
+    const T = $("top"); T.textContent = "";
+    if(!data.top.length) T.appendChild(el("p", "muted", "Aucun clan pour le moment. Crée le premier !"));
+    data.top.forEach(c => {
+      const r = el("div", "row" + (c.moi ? " me" : "")); r.appendChild(el("div", "rk", c.rang <= 3 ? ["🥇","🥈","🥉"][c.rang - 1] : String(c.rang)));
+      const n = el("div", "nm", c.emoji + " " + c.nom + " [" + c.tag + "]"); n.appendChild(el("small", null, c.membres + " membre(s) · " + c.actifs + " actif(s) · " + fmt(c.score) + " pts")); r.appendChild(n);
+      if(!m && !c.moi){ const b = el("button", "btn", "Rejoindre"); b.type = "button"; b.onclick = () => rejoindre(c.id); r.appendChild(b); }
+      T.appendChild(r);
+    });
+    $("fin").textContent = "La guerre se termine le dimanche à 20h, puis les scores repartent à zéro.";
+    chargerInvite();
+  }
+  function majLien(){ if(!monClan) return; const l = BSWOLD + "?" + (monLien ? "jeu=" + encodeURIComponent(monLien) + "&" : "") + "clan=" + monClan.id; $("lien").textContent = l; }
+  async function codeParrain(){ try{ const { data } = await sb.rpc("parrain_etat"); if(data && data.code){ monLien = data.code; majLien(); } }catch(e){} }
+  async function chargerInvite(){
+    let id = null; try{ id = new URLSearchParams(location.search).get("clan") || localStorage.getItem("bw_clan"); }catch(e){}
+    if(!id || !/^[0-9]{1,9}$/.test(id) || dansClan){ $("inv").classList.add("hide"); if(dansClan){ try{ localStorage.removeItem("bw_clan"); }catch(e){} } return; }
+    const { data } = await sb.rpc("clan_apercu", { p_id: Number(id) });
+    if(!data || data.erreur){ $("inv").classList.add("hide"); try{ localStorage.removeItem("bw_clan"); }catch(e){} return; }
+    invite = data; $("inv").classList.remove("hide");
+    $("invt").textContent = "Tu es invité dans " + data.emoji + " " + data.nom + " [" + data.tag + "]";
+    $("invs").textContent = data.membres + " membre(s). Rejoins-les pour la guerre de clans.";
+  }
+  $("invgo").onclick = () => { if(invite) rejoindre(invite.id); };
+  $("cp").onclick = async () => { try{ await navigator.clipboard.writeText($("lien").textContent); toast("Lien copié ✔"); }catch(e){ toast("Copie le lien à la main"); } };
+  $("wa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent("Rejoins mon clan sur BS WOLD Jeux et gagne des points avec nous ⚔️ " + $("lien").textContent), "_blank", "noopener");
+  async function rejoindre(id){
+    const { data, error } = await sb.rpc("clan_rejoindre", { p_clan: id });
+    if(error || !data){ toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ if(data.erreur !== "abonnement") toast(E[data.erreur] || "Impossible"); return; }
+    toast("Bienvenue dans le clan ✔"); try{ localStorage.removeItem("bw_clan"); }catch(e){} charger();
+  }
+  $("cgo").onclick = async () => {
+    $("cgo").disabled = true;
+    const { data, error } = await sb.rpc("clan_creer", { p_nom: $("cn").value, p_tag: $("ct").value, p_emoji: emoji, p_descr: $("cd").value });
+    $("cgo").disabled = false;
+    if(error || !data){ toast("Connexion impossible, réessaie"); return; }
+    if(data.erreur){ if(data.erreur !== "abonnement") toast(E[data.erreur] || "Impossible"); return; }
+    toast("Clan créé ✔"); charger();
+  };
+  $("quit").onclick = async () => { if(!confirm("Quitter ton clan ? Tu ne pourras pas en rejoindre un autre avant 24 h.")) return; await sb.rpc("clan_quitter"); charger(); };
+  codeParrain(); charger();
+</script>
+</body></html>
