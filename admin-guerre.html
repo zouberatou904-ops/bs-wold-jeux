@@ -1,0 +1,46 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bureau · Guerre de clans</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1228;color:#fff;font-family:system-ui,sans-serif;padding:14px;max-width:720px;margin:auto}
+h1{color:#ffb347;font-size:22px}h2{font-size:17px;color:#ffcf5a;margin:22px 0 8px}
+.c{background:#12204a;border:2px solid #243258;border-radius:14px;padding:12px;margin:8px 0}
+label{display:block;font-size:13px;color:#b9c4e6;margin:8px 0 3px}
+input{width:100%;padding:10px;border-radius:10px;border:2px solid #243258;background:#0e1833;color:#fff;font-size:16px}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;background:#ff8a1f;color:#1a1200;margin-top:10px}
+button.s{background:#243258;color:#fff;padding:8px 12px;margin:4px 4px 0 0}
+.m{color:#8895bd;font-size:13px}#msg{min-height:22px;color:#4dff88;margin:8px 0}
+</style></head><body>
+<h1>Guerre de clans · bureau</h1><div id="msg"></div>
+<h2>Lancer une ronde de duels</h2>
+<div class="c"><div class="m">Le système met les clans face à face (clans de force proche) et jumelle leurs membres. Chacun est prévenu dans « Mes duels de clan ».</div>
+<label>Date et heure du duel (heure de ton téléphone)</label><input id="h" type="datetime-local"><button id="lancer">Lancer la ronde</button></div>
+<h2>Réglages</h2>
+<div class="c"><label>Points du clan par victoire</label><input id="r1" type="number">
+<label>Points de jeu pour le gagnant (comptent au classement)</label><input id="r2" type="number">
+<label>Prime BS COIN par victoire (ton budget, 0 = aucune)</label><input id="r3" type="number">
+<label>Minutes pour se présenter après l'heure</label><input id="r4" type="number">
+<label>Cagnotte BS COIN fin de semaine : 1er clan</label><input id="r5" type="number">
+<label>2e clan</label><input id="r6" type="number"><label>3e clan</label><input id="r7" type="number">
+<button id="sauve">Enregistrer</button></div>
+<h2>Duels récents</h2><div id="liste"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+const sb=supabase.createClient(BW.url,BW.key),$=i=>document.getElementById(i),msg=t=>$('msg').textContent=t;
+async function charger(){const {data,error}=await sb.rpc('admin_guerre');
+ if(error||!data||data.erreur){msg(data&&data.erreur==='interdit'?'Accès réservé à l\'admin. Connecte-toi avec le compte admin.':'Erreur de chargement.');return}
+ const r=data.reg;$('r1').value=r.g_pts_clan;$('r2').value=r.g_pts_joueur;$('r3').value=r.g_prime_coin;$('r4').value=r.g_fenetre_min;$('r5').value=r.coin1;$('r6').value=r.coin2;$('r7').value=r.coin3;
+ const L=$('liste');L.innerHTML='';
+ data.duels.forEach(d=>{const c=document.createElement('div');c.className='c';
+  c.innerHTML='<b>'+d.a+'</b> ('+(d.clan_a||'?')+') contre <b>'+d.b+'</b> ('+(d.clan_b||'?')+')<br><span class="m">'+new Date(d.heure).toLocaleString('fr-FR')+' · '+d.etat+(d.gagnant?' · gagnant : '+d.gagnant:'')+'</span>';
+  if(d.etat==='litige'||d.etat==='en_cours'||d.etat==='prevu'){
+   c.insertAdjacentHTML('beforeend','<div class="m">Résultats : '+JSON.stringify(d.res_a)+' / '+JSON.stringify(d.res_b)+'</div>');
+   [['p','Gagnant : '+d.a],['e','Gagnant : '+d.b],['aucun','Annuler']].forEach(([k,t])=>{const b=document.createElement('button');b.className='s';b.textContent=t;b.onclick=async()=>{if(!confirm(t+' ?'))return;await sb.rpc('admin_guerre_trancher',{p_id:d.id,p_cote:k});charger()};c.appendChild(b)})}
+  L.appendChild(c)})}
+$('lancer').onclick=async()=>{const v=$('h').value;if(!v){msg('Choisis une heure.');return}
+ const {data}=await sb.rpc('admin_guerre_lancer',{p_heure:new Date(v).toISOString()});
+ msg(data&&data.ok?data.duels+' duels créés entre '+data.clans+' clans.':'Impossible : '+(data&&data.erreur||'erreur'));charger()};
+$('sauve').onclick=async()=>{const n=i=>parseInt($(i).value||'0',10);
+ const {data}=await sb.rpc('admin_guerre_reglages',{p_pts_clan:n('r1'),p_pts_joueur:n('r2'),p_prime:n('r3'),p_fenetre:n('r4'),p_c1:n('r5'),p_c2:n('r6'),p_c3:n('r7')});
+ msg(data&&data.ok?'Réglages enregistrés.':'Valeur refusée.')};
+charger();
+</script></body></html>
